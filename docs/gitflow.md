@@ -30,5 +30,8 @@ y los ejemplos ficticios del contrato sí forman parte del código versionado.
 
 ## Estado de arranque
 
-Inspección de herramientas y autenticación realizada; inicialización local en curso.
+El 2026-12-12 se verificó que el remoto es público y está vacío. Se creó el commit
+base documental en main, develop a partir de main y feature/001-formulario-guiado
+a partir de develop. origin apunta a la URL oficial y la autoría Git ya estaba
+configurada en el equipo. No se hizo push en esta etapa.
 La publicación remota y las releases se registrarán con sus identificadores reales.

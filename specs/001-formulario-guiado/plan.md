@@ -3,9 +3,8 @@
 **Feature**: `001-formulario-guiado` | **Date**: 2026-12-12 | **Spec**: [spec.md](spec.md)
 
 **Branch**: identificador lógico `001-formulario-guiado` devuelto por setup-plan.
-El espacio de trabajo todavía no tiene repositorio Git ni rama creada.
-Rama Gitflow prevista: `feature/001-formulario-guiado`, creada desde `develop`.
-El remoto oficial será `origin` con
+Git inicializado durante T002. Rama Gitflow: `feature/001-formulario-guiado`,
+creada desde `develop`. El remoto `origin` apunta a
 `https://github.com/gad-dev-java/aws-hackaton-codigofacilito.git`.
 
 **Input**: `specs/001-formulario-guiado/spec.md`.
@@ -34,7 +33,7 @@ la ejecución futura y sus comprobaciones, en [quickstart.md](quickstart.md).
 | Clientes AWS de 001 | s3, dynamodb, dynamodb-enhanced y url-connection-client. Transporte síncrono explícito URLConnection; excluir apache5-client/netty-nio-client si llegan transitivamente. |
 | Frontend | Standalone, zoneless, Reactive Forms tipados, signals/computed para estado y RxJS 7.8.2 para solicitudes; CDK 21.2.14 para foco/anuncios; tslib 2.9.1. Sin gestor adicional de estado. |
 | Storage | Tabla DynamoDB bajo demanda PK/SK sin GSI; S3 privado con versionado. Desarrollo: DynamoDB Local persistente y adaptador de archivos privados en disco. |
-| Testing | JUnit Jupiter, Mockito y AssertJ gestionados por Boot; starters test, webmvc-test y security-test; Vitest 4.0.18, jsdom 27.4.0, Playwright 1.66.0; NVDA manual. |
+| Testing | JUnit Jupiter, Mockito y AssertJ gestionados por Boot; starters test, webmvc-test y security-test; Vitest 4.1.12, jsdom 27.4.0, Playwright 1.66.0; NVDA manual. |
 | Target Platform | API Gateway HTTP API payload 2.0 → Lambda java21 x86_64; Angular SPA en Amplify Hosting. Región us-east-1. Chrome/Edge Windows y Chrome Android según la matriz compartida. |
 | Project Type | Aplicación web: dos módulos Maven (common y api) y una SPA. |
 | Performance Goals | Metas de demo: GET/PATCH calientes p95 ≤2 s y exportación p95 ≤10 s. Medir ≥20 muestras por ruta; separar arranques fríos. No son resultados observados. |

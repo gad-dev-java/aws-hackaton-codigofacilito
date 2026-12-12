@@ -1,7 +1,7 @@
 # PasoClaro: registro de resultados
 
-Estado al 2026-12-12: **APLICACIÓN NO EJECUTADA**. Este registro no declara pruebas
-de nube, integración, accesibilidad o usuarios completadas.
+Estado al 2026-12-12: **BASE TÉCNICA LOCAL VERIFICADA; RECORRIDO EN IMPLEMENTACIÓN**.
+Las pruebas de nube, accesibilidad y usuarios siguen pendientes.
 
 ## Evidencia documental disponible
 
@@ -23,7 +23,7 @@ de nube, integración, accesibilidad o usuarios completadas.
 
 | Grupo | Estado | Evidencia |
 |---|---|---|
-| Primer build y compatibilidad de dependencias | NO EJECUTADO | Pendiente de código y manifiestos. |
+| Primer build y compatibilidad de dependencias | PASÓ LOCAL | Maven verify y perfil lambda; Angular build. Véase registro inferior. |
 | Contrato contra backend real | NO EJECUTADO | Pendiente. |
 | Concurrencia, idempotencia y expiración | NO EJECUTADO | Pendiente. |
 | OCR, IA y dieciséis documentos | NO EJECUTADO | Fixtures definidos, archivos pendientes. |
@@ -35,3 +35,27 @@ de nube, integración, accesibilidad o usuarios completadas.
 
 Cada entrada de ejecución añadirá fecha, commit, entorno, pasos, esperado, observado,
 estado PASÓ/FALLÓ/NO EJECUTADO y evidencia. Las cifras se obtendrán de esas ejecuciones.
+
+## Base técnica 001 — 2026-12-12
+
+Rama `feature/001-formulario-guiado`, base `f8fc3f7`, cambios de implementación
+todavía sin commit. Windows, Java 21.0.9, Maven Wrapper 3.9.16, Node 24.14.0.
+
+- `backend/mvnw.cmd -B -ntp -f backend/pom.xml verify`: PASÓ.
+- Perfil `-Plambda clean verify`: PASÓ; dos pruebas JUnit, sin errores.
+- Adaptador HTTP API v2 real: health JSON 200, autorización mal formada 401,
+  sesión desconocida 404; PDF de una página con Base64 y bytes idénticos al original.
+  La ruta binaria adicional existe únicamente en las clases de prueba importadas.
+- Almacén privado local: dos versiones independientes, puntero a versión actual,
+  rechazo de traversal y limpieza limitada al prefijo: PASÓ.
+- ZIP Lambda: clases en raíz, dependencias en lib, 53.96 MiB sin comprimir;
+  sin BOOT-INF, Tomcat embebido, Lombok ni transportes Apache/Netty del SDK.
+- Effective POM/árbol: Lombok 1.18.48 procesó los builders; SDK 2.60.4,
+  Jackson 3.2.4 y compatibilidad Jackson 2.22.4 resueltos según los BOM.
+- DynamoDB Local persistente inicializado dos veces sin reiniciar el contador.
+- Angular production build: PASÓ. Auditoría npm: cero altas/críticas,
+  catorce moderadas en herramientas de desarrollo; detalle en 001-arranque.md.
+
+Logs privados reproducibles en `.local/http-v2-gate.log`,
+`.local/lambda-package.log` y `.local/dependency-evidence.log`, excluidos de Git.
+Esto no acredita todavía el formulario, el PDF final ni el despliegue AWS.

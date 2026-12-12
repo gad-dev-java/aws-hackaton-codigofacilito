@@ -1,0 +1,18 @@
+<a class="skip-link" href="#contenido">Ir al contenido</a>
+<header class="site-header">
+  <a routerLink="/" class="brand" aria-label="PasoClaro, inicio">
+    <span class="brand-mark" aria-hidden="true">P</span>
+    <span>PasoClaro <small>Un paso a la vez</small></span>
+  </a>
+  <nav class="accessibility-tools" aria-label="Opciones de accesibilidad">
+    <button type="button" class="button-quiet" [attr.aria-pressed]="largeText()" (click)="toggleText()">Texto grande</button>
+    <button type="button" class="button-quiet" [attr.aria-pressed]="highContrast()" (click)="toggleContrast()">Alto contraste</button>
+  </nav>
+</header>
+<main id="contenido" class="main-container" tabindex="-1">
+  <router-outlet />
+</main>
+<footer class="site-footer">
+  <strong>A tu ritmo, con claridad.</strong>
+  <p>Demostración con datos ficticios. La inscripción y los talleres son simulados.</p>
+</footer>

@@ -164,9 +164,16 @@ correctamente los cambios en ese modo.
 | `@angular/cli`, `@angular/build` | 21.2.33 | Generación, servidor local y build. |
 | `@angular/compiler-cli` | 21.2.27 | Compilación Angular alineada con el framework. |
 | `typescript` | 5.9.3 | Compilador compatible con Angular 21. |
-| `vitest` | 4.0.18 | Pruebas de lógica e interacción de componentes. |
+| `vitest` | 4.1.12 | Pruebas de lógica e interacción; actualización compatible de 4.0.18 por avisos críticos observados en npm audit. |
 | `jsdom` | 27.4.0 | Entorno DOM de las pruebas de componentes. |
 | `@playwright/test` | 1.66.0 | Pruebas de recorridos completos, teclado y descarga. |
+| `prettier` | 3.8.1 | Formato del código, generado por Angular CLI y fijado como herramienta de desarrollo. |
+
+Excepción transitiva del frontend: override de `tar` a 8.1.8. La versión 7.5.24
+resuelta por Angular CLI/pacote/node-gyp presentó avisos altos de extracción de
+archivos; el CLI 21.2.33 es el último parche publicado de su rama y conserva el
+rango transitivo anterior. El override se valida mediante instalación reproducible,
+build, pruebas y auditoría, sin cambiar Angular 21.2.27 ni el CLI.
 
 Las dependencias de pruebas se configuran como devDependencies. Se conservará el
 lockfile y se utilizará `npm ci` en los entornos reproducibles. La base de herramientas
