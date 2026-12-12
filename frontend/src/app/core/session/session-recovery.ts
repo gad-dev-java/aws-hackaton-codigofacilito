@@ -1,0 +1,52 @@
+import { inject, Injectable, signal } from '@angular/core';
+import { firstValueFrom } from 'rxjs';
+import { SessionFacade } from './session-facade';
+import { SessionApi } from '../api/session-api';
+import { BackendProblem } from '../api/api.models';
+import { problemFrom } from '../api/problem';
+
+@Injectable({providedIn:'root'})
+export class SessionRecovery {
+  readonly session=inject(SessionFacade);
+  private readonly api=inject(SessionApi);
+  readonly busy=signal(false);
+  readonly reason=signal('No se pudo recuperar este avance. Puedes comenzar otro ejemplo.');
+  readonly deleteError=signal<BackendProblem|null>(null);
+  terminal(error:BackendProblem|null):boolean {
+    return !!error && (error.status===410 || error.status===401 || error.code==='SESSION_NOT_FOUND');
+  }
+  unavailable(error:BackendProblem):void {
+    this.reason.set(error.status===410?error.detail:'No se pudo recuperar este avance con el acceso de este navegador.');
+    this.session.credentials.clear();this.session.reset();
+  }
+  async resume():Promise<string|null> {
+    if(!this.session.credentials.access())return '/avance-no-disponible';
+    if(this.busy())return null;
+    this.busy.set(true);
+    try {
+      if(!await this.session.load()) {
+        const error=this.session.error();
+        if(this.terminal(error)) {this.unavailable(error!);return '/avance-no-disponible';}
+        return null;
+      }
+      const pending=this.session.pending();
+      if(pending?.kind==='SAVE')return '/responder/'+pending.field;
+      if(pending?.kind==='EXPORT')return '/revision';
+      const progress=this.session.snapshot()!.progress;
+      return progress.currentStep==='RESULT'?'/resultado':progress.currentStep==='REVIEW'?'/revision':'/responder/'+progress.currentFieldId;
+    } finally {this.busy.set(false);}
+  }
+  async remove():Promise<boolean> {
+    const access=this.session.credentials.access();if(!access)return true;
+    if(this.session.busy())return false;
+    this.session.busy.set(true);this.deleteError.set(null);
+    try {
+      await firstValueFrom(this.api.delete(access.sessionId));
+      this.session.credentials.clear();this.session.reset();return true;
+    } catch(error) {
+      const problem=await problemFrom(error);
+      if(this.terminal(problem)) {this.unavailable(problem);return true;}
+      this.deleteError.set(problem);return false;
+    } finally {this.session.busy.set(false);}
+  }
+}

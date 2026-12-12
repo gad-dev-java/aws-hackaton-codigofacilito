@@ -24,12 +24,12 @@ Las pruebas de nube, accesibilidad y usuarios siguen pendientes.
 | Grupo | Estado | Evidencia |
 |---|---|---|
 | Primer build y compatibilidad de dependencias | PASÓ LOCAL | Maven verify y perfil lambda; Angular build. Véase registro inferior. |
-| Contrato contra backend real | NO EJECUTADO | Pendiente. |
-| Concurrencia, idempotencia y expiración | NO EJECUTADO | Pendiente. |
+| Contrato contra backend real | PASÓ LOCAL | 14 solicitudes TCP y validación OpenAPI; prueba HTTP de la historia. |
+| Concurrencia, idempotencia y expiración | PARCIAL | CAS, replay, lease y cuota pasan; expiración pendiente de US2. |
 | OCR, IA y dieciséis documentos | NO EJECUTADO | Fixtures definidos, archivos pendientes. |
 | Polly/Transcribe reales | NO EJECUTADO | Pendiente de acceso e integración. |
-| PDF y descarga por API | NO EJECUTADO | Pendiente. |
-| Navegadores, teclado y NVDA | NO EJECUTADO | Pendiente. |
+| PDF y descarga por API | PASÓ LOCAL | Seis campos, fuente embebida, máximos y descarga autenticada en dos motores. |
+| Navegadores, teclado y NVDA | PARCIAL | Chromium/WebKit y teclado automatizado pasan; NVDA y prueba manual pendientes. |
 | Tres voluntarios | NO EJECUTADO | Pendiente; no hay cifras de impacto observadas. |
 | URL, repositorio y video final | NO EJECUTADO | Pendiente de publicación. |
 
@@ -59,3 +59,21 @@ todavía sin commit. Windows, Java 21.0.9, Maven Wrapper 3.9.16, Node 24.14.0.
 Logs privados reproducibles en `.local/http-v2-gate.log`,
 `.local/lambda-package.log` y `.local/dependency-evidence.log`, excluidos de Git.
 Esto no acredita todavía el formulario, el PDF final ni el despliegue AWS.
+
+## US1 — 2026-12-12
+
+Maven verify pasó con pruebas de validador, arranque TCP/Lambda, contrato HTTP,
+PDF, almacenamiento privado y tres pruebas de transacciones reales en DynamoDB Local.
+Los 38 fixtures compartidos pasan tanto en Java como en TypeScript.
+Vitest: 40 pruebas aprobadas. Angular production build aprobado.
+
+Smoke TCP: 14 solicitudes, respuestas conformes a SessionCreated001,
+SessionSnapshot001 y ExportResource; PDF autenticado de 300146 bytes.
+Playwright: recorrido con validación, edición/retorno, omisión y descarga aprobado
+en Chromium y WebKit. La matriz de teclado/disposición pasa en cuatro pruebas
+adicionales. PDF de máximos renderizado y revisado visualmente.
+
+La API local excluye ServerlessAutoConfiguration; una prueba TCP comprueba que
+inicia Tomcat. El handler Lambda conserva su contenedor HTTP v2 separado.
+La evidencia de accesibilidad parcial está en 001-us1-accesibilidad.md.
+No hay aún evidencia NVDA ni publicación en AWS.

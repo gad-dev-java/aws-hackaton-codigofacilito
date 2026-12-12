@@ -1,0 +1,27 @@
+<a routerLink="/" class="back-link">← Volver al inicio</a>
+<section class="two-column">
+  <div>
+    <p class="eyebrow">Antes de comenzar</p>
+    <h1 tabindex="-1">Probemos con un taller.</h1>
+    <p class="lead">Vamos a completar una inscripción de prueba a los talleres municipales de Villa Ejemplo.</p>
+    <p>Son <strong>6 preguntas</strong>. Te explicaremos cada una y podrás corregir tus respuestas antes de descargar el PDF.</p>
+    <p class="notice">Usa únicamente datos inventados. No estás realizando una inscripción real.</p>
+    <app-operation-status />
+    <div class="actions"><button class="button" [disabled]="session.busy()" (click)="start()">
+      {{session.credentials.access() ? 'Continuar mi avance' : 'Empezar las preguntas'}}
+    </button></div>
+  </div>
+  <aside class="card">
+    <h2>Ten en cuenta</h2>
+    <ul class="simple-steps">
+      <li>Las cinco primeras preguntas son obligatorias.</li>
+      <li>La pregunta sobre apoyo es opcional.</li>
+      <li>Solo se guarda lo que confirmas.</li>
+      <li>Puedes retomar lo confirmado en este navegador durante 24 horas desde que comienzas.</li>
+    </ul>
+    @if(!session.credentials.recoveryAvailable()) {
+      <p class="error">Este navegador no permite guardar el acceso. Si cierras esta página, podrías perder la posibilidad de retomar.</p>
+    }
+    <p class="small muted">Plantilla de prueba · taller-demo / v1</p>
+  </aside>
+</section>

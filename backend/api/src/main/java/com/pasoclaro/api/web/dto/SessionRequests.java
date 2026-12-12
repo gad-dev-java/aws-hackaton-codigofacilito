@@ -14,7 +14,7 @@ public final class SessionRequests {
             @NotBlank @Pattern(regexp = "v1") String templateVersion,
             @NotBlank @Pattern(regexp = "EXAMPLE") String inputMode) {}
     public record Save(
-            @Size(max = 1024) String value,
+            @com.fasterxml.jackson.annotation.JsonProperty(required=true) @Size(max = 1024) String value,
             @NotNull @AssertTrue Boolean confirmed,
             @NotNull @PositiveOrZero Long expectedRevision) {}
     public record ExportRequest(

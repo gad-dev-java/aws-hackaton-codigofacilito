@@ -1,0 +1,31 @@
+@if(session.snapshot(); as snapshot) {
+  <p class="eyebrow">Antes de terminar</p>
+  <h1 tabindex="-1">Revisa tus respuestas.</h1>
+  <p class="lead">Comprueba que todo esté como quieres. Puedes editar cualquier respuesta.</p>
+  <div class="notice">Inscripción simulada. El PDF no se envía a ninguna entidad.</div>
+  <dl class="review-list">
+    @for(field of snapshot.form.fields; track field.id) {
+      <div class="review-row">
+        <div><dt>{{field.label}}</dt>
+          <dd>{{snapshot.answers[field.id]?.displayValue ?? (field.required ? 'Sin confirmar' : 'No indicado')}}</dd>
+          @if(isDraft(field.id)) {<p class="error small">Tienes un cambio sin confirmar en esta pregunta.</p>}
+        </div>
+        <a [id]="'editar-'+field.id" class="button-quiet" [routerLink]="['/responder',field.id]" [queryParams]="{volver:'revision'}"
+          [attr.aria-label]="'Editar '+field.label">Editar</a>
+      </div>
+    }
+  </dl>
+  @if(session.hasDrafts()) {
+    <section class="card">
+      <h2>Resuelve los cambios pendientes</h2>
+      <p>Vuelve a Editar para guardarlos o descártalos antes de generar el PDF.</p>
+      <button class="button-secondary" (click)="session.discardAll()" [disabled]="!!session.pending()">Descartar todos los cambios sin confirmar</button>
+    </section>
+  }
+  <label class="review-confirm"><input type="checkbox" [checked]="reviewed()" (change)="reviewed.set($any($event.target).checked)">
+    <span>Revisé las respuestas y quiero generar el PDF de prueba.</span></label>
+  <app-operation-status (confirmed)="exported()" />
+  <div class="actions">
+    <button class="button" [disabled]="!reviewed() || session.busy() || session.hasDrafts() || !!session.pending()" (click)="finish()">Generar mi PDF de prueba →</button>
+  </div>
+}

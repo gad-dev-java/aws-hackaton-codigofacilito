@@ -31,8 +31,14 @@ export class CredentialsStore {
     catch { this.storageState.set(false); }
   }
   clear(): void {
+    const previous=this.state();
     this.state.set(null);
-    try { localStorage.removeItem(KEY); } catch { this.storageState.set(false); }
+    try {
+      const raw=localStorage.getItem(KEY);
+      const stored=raw?JSON.parse(raw):null;
+      // Another tab may have started a replacement; never erase its new credential.
+      if(!stored || !this.valid(stored) || stored.sessionId===previous?.sessionId) localStorage.removeItem(KEY);
+    } catch { this.storageState.set(false); }
   }
   private valid(value: unknown): value is SessionAccess {
     if (typeof value !== 'object' || value === null) return false;

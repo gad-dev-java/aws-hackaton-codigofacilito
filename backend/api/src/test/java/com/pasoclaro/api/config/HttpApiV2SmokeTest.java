@@ -32,6 +32,7 @@ class HttpApiV2SmokeTest {
     private static final JsonMapper JSON = JsonMapper.builder().build();
 
     @Configuration(proxyBeanMethods = false)
+    @Profile("smoke")
     @Import({com.pasoclaro.api.Application.class, PdfProbe.class})
     static class SmokeApplication {}
 

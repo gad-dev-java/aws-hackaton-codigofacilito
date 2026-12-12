@@ -142,6 +142,22 @@ public class DynamoSessionRepository {
             }
         }
     }
+    /** Protect every independently mutable part, including leases and counters at the same revision. */
+    public TransactWriteItem compareAndSet(Session before, Session after) {
+        var original=attributes(before,config.storage().dynamodb().metaMaxBytes());
+        var values=new LinkedHashMap<String,AttributeValue>();
+        values.put(":oldRevision",value(before.revision()));
+        values.put(":oldUsage",original.get("usage"));
+        values.put(":oldLease",original.get("exportLease"));
+        values.put(":oldExport",original.get("export"));
+        values.put(":active",value("ACTIVE"));
+        values.put(":now",value(clock.instant().getEpochSecond()));
+        values.put(":hash",value(before.tokenHash()));
+        return update(after,
+                "#revision=:oldRevision AND #usage=:oldUsage AND exportLease=:oldLease AND #export=:oldExport"
+                +" AND accessState=:active AND expiresAt>:now AND tokenHash=:hash", values,
+                Map.of("#revision","revision","#usage","usage","#export","export"));
+    }
     public void replaceWithMarker(UUID id, Map<String, AttributeValue> marker, String tokenHash) {
         client.putItem(b -> b.tableName(table).item(marker).conditionExpression("tokenHash=:hash AND expiresAt>:now")
                 .expressionAttributeValues(Map.of(":hash", value(tokenHash), ":now", value(clock.instant().getEpochSecond()))));
@@ -159,7 +175,7 @@ public class DynamoSessionRepository {
             var page = client.query(b -> b.tableName(table).consistentRead(true)
                     .keyConditionExpression("PK=:pk AND begins_with(SK,:sort)")
                     .expressionAttributeValues(Map.of(":pk", value(partition(id)), ":sort", value("IDEMP#")))
-                    .exclusiveStartKey(start).limit(25));
+                    .exclusiveStartKey(start.isEmpty()?null:start).limit(25));
             for (var item : page.items()) {
                 if (!clock.instant().isBefore(deadline)) return false;
                 client.deleteItem(b -> b.tableName(table).key(Map.of("PK", item.get("PK"), "SK", item.get("SK"))));

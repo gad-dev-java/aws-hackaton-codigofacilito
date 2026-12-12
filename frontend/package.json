@@ -7,11 +7,17 @@
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "prebuild": "node ../scripts/copy-template-assets.mjs",
+    "pretest": "node ../scripts/copy-template-assets.mjs",
+    "prestart": "node ../scripts/copy-template-assets.mjs"
   },
   "private": true,
   "packageManager": "npm@11.21.1",
-  "engines": { "node": "24.14.0", "npm": "11.21.1" },
+  "engines": {
+    "node": "24.14.0",
+    "npm": "11.21.1"
+  },
   "dependencies": {
     "@angular/common": "21.2.27",
     "@angular/compiler": "21.2.27",
@@ -33,5 +39,7 @@
     "vitest": "4.1.12",
     "jsdom": "27.4.0"
   },
-  "overrides": { "tar": "8.1.8" }
+  "overrides": {
+    "tar": "8.1.8"
+  }
 }

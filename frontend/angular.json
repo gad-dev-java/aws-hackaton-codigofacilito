@@ -47,6 +47,11 @@
               {
                 "glob": "**/*",
                 "input": "public"
+              },
+              {
+                "glob": "**/*",
+                "input": ".generated/templates",
+                "output": "assets/templates"
               }
             ],
             "styles": [
