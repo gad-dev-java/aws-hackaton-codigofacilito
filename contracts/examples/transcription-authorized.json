@@ -1,0 +1,14 @@
+{
+  "transcriptionId": "77777777-7777-4777-8777-777777777777",
+  "clientTurnId": "66666666-6666-4666-8666-666666666666",
+  "fieldId": "domicilio",
+  "webSocketUrl": "wss://transcribe.example.invalid/stream-transcription-websocket?session-id=77777777-7777-4777-8777-777777777777&language-code=es-US&media-encoding=pcm&sample-rate=16000&X-Amz-Expires=60&X-Amz-Signature=DEMO",
+  "connectExpiresAt": "2026-12-12T15:01:00Z",
+  "languageCode": "es-US",
+  "sampleRateHertz": 16000,
+  "channels": 1,
+  "audioEncoding": "pcm",
+  "sampleFormat": "SIGNED_16_BIT_LE",
+  "framing": "AWS_EVENTSTREAM",
+  "maxDurationSeconds": 60
+}

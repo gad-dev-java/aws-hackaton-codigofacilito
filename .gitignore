@@ -1,0 +1,41 @@
+# Private local state, credentials and configuration
+.local/
+.aws/
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+samconfig.toml
+samconfig.local.toml
+
+# Java / Node / Python build output
+**/target/
+**/node_modules/
+**/dist/
+**/build/
+**/coverage/
+**/.angular/
+**/playwright-report/
+**/test-results/
+**/__pycache__/
+*.pyc
+.venv/
+venv/
+*.class
+*.jar
+!**/.mvn/wrapper/maven-wrapper.jar
+*.log
+*.log.*
+.aws-sam/
+
+# Editor / operating system
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
+*.tmp
+*.swp

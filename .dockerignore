@@ -1,0 +1,12 @@
+.git/
+.local/
+.aws/
+**/node_modules/
+**/target/
+**/dist/
+**/coverage/
+.aws-sam/
+.env*
+*.log*
+Dockerfile*
+.dockerignore

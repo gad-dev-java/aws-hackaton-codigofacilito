@@ -1,0 +1,363 @@
+{
+  "contractVersion": 1,
+  "templateId": "taller-demo",
+  "templateVersion": "v1",
+  "repertoireId": "latin-v1",
+  "cases": [
+    {
+      "id": "name-nfc-spaces",
+      "fieldId": "nombreCompleto",
+      "rawValue": "  María  Demo  ",
+      "expected": {
+        "valid": true,
+        "value": "María Demo",
+        "graphemes": 10
+      }
+    },
+    {
+      "id": "name-umlaut",
+      "fieldId": "nombreCompleto",
+      "rawValue": "Müller",
+      "expected": {
+        "valid": true,
+        "value": "Müller",
+        "graphemes": 6
+      }
+    },
+    {
+      "id": "name-latin-accents",
+      "fieldId": "nombreCompleto",
+      "rawValue": "François",
+      "expected": {
+        "valid": true,
+        "value": "François",
+        "graphemes": 8
+      }
+    },
+    {
+      "id": "name-curly-apostrophe",
+      "fieldId": "nombreCompleto",
+      "rawValue": "O’Connor",
+      "expected": {
+        "valid": true,
+        "value": "O’Connor",
+        "graphemes": 8
+      }
+    },
+    {
+      "id": "name-straight-apostrophe",
+      "fieldId": "nombreCompleto",
+      "rawValue": "D'Ávila",
+      "expected": {
+        "valid": true,
+        "value": "D'Ávila",
+        "graphemes": 7
+      }
+    },
+    {
+      "id": "name-hyphen",
+      "fieldId": "nombreCompleto",
+      "rawValue": "Ana-María",
+      "expected": {
+        "valid": true,
+        "value": "Ana-María",
+        "graphemes": 9
+      }
+    },
+    {
+      "id": "name-one-word",
+      "fieldId": "nombreCompleto",
+      "rawValue": "Ana",
+      "expected": {
+        "valid": true,
+        "value": "Ana",
+        "graphemes": 3
+      }
+    },
+    {
+      "id": "name-max",
+      "fieldId": "nombreCompleto",
+      "rawValue": "WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",
+      "expected": {
+        "valid": true,
+        "value": "WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",
+        "graphemes": 80
+      }
+    },
+    {
+      "id": "name-too-long",
+      "fieldId": "nombreCompleto",
+      "rawValue": "WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",
+      "expected": {
+        "valid": false,
+        "error": "LENGTH"
+      }
+    },
+    {
+      "id": "name-too-short",
+      "fieldId": "nombreCompleto",
+      "rawValue": "Á",
+      "expected": {
+        "valid": false,
+        "error": "LENGTH"
+      }
+    },
+    {
+      "id": "name-empty",
+      "fieldId": "nombreCompleto",
+      "rawValue": "   ",
+      "expected": {
+        "valid": false,
+        "error": "REQUIRED"
+      }
+    },
+    {
+      "id": "name-digits",
+      "fieldId": "nombreCompleto",
+      "rawValue": "Ana 7",
+      "expected": {
+        "valid": false,
+        "error": "CHARACTERS"
+      }
+    },
+    {
+      "id": "name-no-letter",
+      "fieldId": "nombreCompleto",
+      "rawValue": "--",
+      "expected": {
+        "valid": false,
+        "error": "CHARACTERS"
+      }
+    },
+    {
+      "id": "name-not-latin",
+      "fieldId": "nombreCompleto",
+      "rawValue": "王明",
+      "expected": {
+        "valid": false,
+        "error": "CHARACTERS"
+      }
+    },
+    {
+      "id": "name-emoji",
+      "fieldId": "nombreCompleto",
+      "rawValue": "Ana🙂",
+      "expected": {
+        "valid": false,
+        "error": "CHARACTERS"
+      }
+    },
+    {
+      "id": "name-linebreak",
+      "fieldId": "nombreCompleto",
+      "rawValue": "Ana\nDemo",
+      "expected": {
+        "valid": false,
+        "error": "CHARACTERS"
+      }
+    },
+    {
+      "id": "name-tab",
+      "fieldId": "nombreCompleto",
+      "rawValue": "Ana\tDemo",
+      "expected": {
+        "valid": false,
+        "error": "CHARACTERS"
+      }
+    },
+    {
+      "id": "name-format-control",
+      "fieldId": "nombreCompleto",
+      "rawValue": "Ana‍Demo",
+      "expected": {
+        "valid": false,
+        "error": "CHARACTERS"
+      }
+    },
+    {
+      "id": "name-line-separator",
+      "fieldId": "nombreCompleto",
+      "rawValue": "Ana Demo",
+      "expected": {
+        "valid": false,
+        "error": "CHARACTERS"
+      }
+    },
+    {
+      "id": "name-isolated-mark",
+      "fieldId": "nombreCompleto",
+      "rawValue": "́Ana",
+      "expected": {
+        "valid": false,
+        "error": "CHARACTERS"
+      }
+    },
+    {
+      "id": "address-without-number",
+      "fieldId": "domicilio",
+      "rawValue": "Camino Demo s/n",
+      "expected": {
+        "valid": true,
+        "value": "Camino Demo s/n",
+        "graphemes": 15
+      }
+    },
+    {
+      "id": "address-punctuation",
+      "fieldId": "domicilio",
+      "rawValue": "Av. Ejemplo #123, 2º A",
+      "expected": {
+        "valid": true,
+        "value": "Av. Ejemplo #123, 2º A",
+        "graphemes": 22
+      }
+    },
+    {
+      "id": "address-spaces",
+      "fieldId": "domicilio",
+      "rawValue": "　Calle Ejemplo  123 ",
+      "expected": {
+        "valid": true,
+        "value": "Calle Ejemplo 123",
+        "graphemes": 17
+      }
+    },
+    {
+      "id": "address-max",
+      "fieldId": "domicilio",
+      "rawValue": "WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",
+      "expected": {
+        "valid": true,
+        "value": "WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",
+        "graphemes": 140
+      }
+    },
+    {
+      "id": "address-too-long",
+      "fieldId": "domicilio",
+      "rawValue": "WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",
+      "expected": {
+        "valid": false,
+        "error": "LENGTH"
+      }
+    },
+    {
+      "id": "address-too-short",
+      "fieldId": "domicilio",
+      "rawValue": "s/n",
+      "expected": {
+        "valid": false,
+        "error": "LENGTH"
+      }
+    },
+    {
+      "id": "address-empty",
+      "fieldId": "domicilio",
+      "rawValue": " ",
+      "expected": {
+        "valid": false,
+        "error": "REQUIRED"
+      }
+    },
+    {
+      "id": "address-control",
+      "fieldId": "domicilio",
+      "rawValue": "Calle\rDemo",
+      "expected": {
+        "valid": false,
+        "error": "CHARACTERS"
+      }
+    },
+    {
+      "id": "district-valid",
+      "fieldId": "distrito",
+      "rawValue": "centro",
+      "expected": {
+        "valid": true,
+        "value": "centro"
+      }
+    },
+    {
+      "id": "district-invalid",
+      "fieldId": "distrito",
+      "rawValue": "oeste",
+      "expected": {
+        "valid": false,
+        "error": "CHOICE"
+      }
+    },
+    {
+      "id": "workshop-valid",
+      "fieldId": "taller",
+      "rawValue": "manualidades",
+      "expected": {
+        "valid": true,
+        "value": "manualidades"
+      }
+    },
+    {
+      "id": "shift-valid-all-workshops",
+      "fieldId": "turno",
+      "rawValue": "tarde",
+      "expected": {
+        "valid": true,
+        "value": "tarde"
+      }
+    },
+    {
+      "id": "support-omitted",
+      "fieldId": "apoyoPreferido",
+      "rawValue": null,
+      "expected": {
+        "valid": true,
+        "value": null
+      }
+    },
+    {
+      "id": "support-none-requested",
+      "fieldId": "apoyoPreferido",
+      "rawValue": "sin-apoyo",
+      "expected": {
+        "valid": true,
+        "value": "sin-apoyo"
+      }
+    },
+    {
+      "id": "support-invalid-empty",
+      "fieldId": "apoyoPreferido",
+      "rawValue": "",
+      "expected": {
+        "valid": false,
+        "error": "CHOICE"
+      }
+    },
+    {
+      "id": "required-choice-missing",
+      "fieldId": "distrito",
+      "rawValue": null,
+      "expected": {
+        "valid": false,
+        "error": "REQUIRED"
+      }
+    },
+    {
+      "id": "name-two-accents",
+      "fieldId": "nombreCompleto",
+      "rawValue": "Ắn",
+      "expected": {
+        "valid": true,
+        "value": "Ắn",
+        "graphemes": 2
+      }
+    },
+    {
+      "id": "name-too-many-accents",
+      "fieldId": "nombreCompleto",
+      "rawValue": "Á̂̃na",
+      "expected": {
+        "valid": false,
+        "error": "CHARACTERS"
+      }
+    }
+  ]
+}

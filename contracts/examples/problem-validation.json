@@ -1,0 +1,18 @@
+{
+  "type": "urn:pasoclaro:problem:validation-failed",
+  "title": "Revisa tu respuesta",
+  "status": 422,
+  "detail": "No se guardó la respuesta. Corrige el campo indicado.",
+  "instance": "urn:uuid:44444444-4444-4444-8444-444444444444",
+  "code": "VALIDATION_FAILED",
+  "requestId": "44444444-4444-4444-8444-444444444444",
+  "retryable": false,
+  "errors": [
+    {
+      "fieldId": "nombreCompleto",
+      "pointer": "/value",
+      "code": "INVALID_CHARACTERS",
+      "message": "Usa letras, espacios, puntos, guiones o apóstrofos; incluye al menos una letra."
+    }
+  ]
+}

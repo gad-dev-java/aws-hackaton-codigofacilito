@@ -1,0 +1,1320 @@
+openapi: 3.1.1
+jsonSchemaDialect: https://json-schema.org/draft/2020-12/schema
+info:
+  title: PasoClaro API
+  version: 1.0.0
+  summary: Formulario guiado, captura de documentos y voz opcional.
+  description: |
+    Contrato objetivo del MVP, aún sin implementación ni despliegue.
+    Base HTTP /api/v1. JSON UTF-8 y fechas UTC RFC 3339.
+    La sesión dura 24 horas desde su creación, sin renovación por actividad.
+    Authorization usa un token opaco, no un JWT. Solo crear sesión es público.
+    Las respuestas de la aplicación llevan Cache-Control: no-store y X-Request-Id.
+    Los errores de aplicación usan application/problem+json; API Gateway puede
+    devolver application/json con message antes de que se ejecute Spring Boot.
+    Los borradores permanecen en Angular. Solo se guardan respuestas confirmadas.
+    revision cuenta cambios de respuestas; no cambia por análisis, voz o descarga.
+    expectedDocumentId protege la sustitución del documento activo y sus trabajos.
+    Las descargas de PDF y audio verifican la sesión a través de esta API.
+    La subida S3 y el WebSocket Transcribe tienen contratos AWS independientes.
+servers:
+  - url: http://localhost:8080/api/v1
+    description: Desarrollo local; la URL AWS se configurará durante el despliegue.
+tags:
+  - name: Sessions
+    description: Creación, recuperación, selección del ejemplo y revocación.
+  - name: Answers
+    description: Respuestas confirmadas y control de revisión.
+  - name: Documents
+    description: Autorización de carga y reintento del análisis.
+  - name: Speech
+    description: Lectura, audio autorizado y conexión de dictado.
+  - name: Exports
+    description: Generación y descarga del PDF de prueba.
+security:
+  - SessionBearer: []
+paths:
+  /sessions:
+    post:
+      operationId: createSession
+      tags: [Sessions]
+      x-feature: "001"
+      summary: Crear una sesión anónima para el formulario de prueba.
+      description: |
+        Emite un token aleatorio de 256 bits y conserva solo su hash.
+        EXAMPLE prepara inmediatamente la guía revisada. UPLOAD espera un archivo.
+        No admite Idempotency-Key ni reintento automático: si se pierde la respuesta,
+        iniciar otro intento crea otra sesión; la sesión inaccesible caduca a las 24 h.
+        El cliente conserva el acceso recibido antes de abandonar esta pantalla.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateSessionRequest"
+            examples:
+              example:
+                value: {templateId: taller-demo, templateVersion: v1, inputMode: EXAMPLE}
+              upload:
+                value: {templateId: taller-demo, templateVersion: v1, inputMode: UPLOAD}
+      responses:
+        "201":
+          description: Sesión creada; accessToken solo se devuelve en esta respuesta.
+          headers:
+            Location:
+              description: Ruta desde el origen HTTP, incluida la base /api/v1.
+              schema: {type: string, format: uri-reference}
+              example: /api/v1/sessions/11111111-1111-4111-8111-111111111111
+            Cache-Control:
+              $ref: "#/components/headers/NoStore"
+            X-Request-Id:
+              $ref: "#/components/headers/RequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SessionCreated"
+              examples:
+                prepared:
+                  externalValue: ./examples/session-created.json
+        "400":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/Error"
+        "429":
+          $ref: "#/components/responses/Error"
+        default:
+          $ref: "#/components/responses/Error"
+  /sessions/{sessionId}:
+    parameters:
+      - $ref: "#/components/parameters/SessionId"
+    get:
+      operationId: getSession
+      tags: [Sessions]
+      x-feature: "001"
+      summary: Recuperar formulario, guía, respuestas, progreso y estado del documento.
+      description: |
+        Snapshot completo. Nunca devuelve tokenHash, credenciales, claves S3 ni el
+        token de sesión. El frontend inicia el polling después de subir a S3 y
+        respeta pollAfterSeconds. Mantiene una sola consulta de polling en vuelo
+        y descarta resultados anteriores a su última mutación confirmada.
+        Solo un documento READY se presenta como reconocido.
+      responses:
+        "200":
+          description: Estado vigente de la sesión.
+          headers:
+            Cache-Control:
+              $ref: "#/components/headers/NoStore"
+            X-Request-Id:
+              $ref: "#/components/headers/RequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SessionSnapshot"
+              examples:
+                initial:
+                  externalValue: ./examples/session-initial.json
+                completed:
+                  externalValue: ./examples/session-completed.json
+                rejected:
+                  externalValue: ./examples/session-document-rejected.json
+        "401":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "410":
+          $ref: "#/components/responses/Error"
+        "429":
+          $ref: "#/components/responses/Error"
+        default:
+          $ref: "#/components/responses/Error"
+    delete:
+      operationId: deleteSession
+      tags: [Sessions]
+      x-feature: "001"
+      summary: Revocar el acceso a la sesión y solicitar la limpieza de sus archivos.
+      description: |
+        La revocación se confirma antes del 204. Desde entonces no se emiten
+        autorizaciones ni se aceptan nuevas descargas de PDF/audio o respuestas.
+        La limpieza física puede terminar después. La API conserva un marcador
+        mínimo hasta el vencimiento para admitir reintentos con el mismo token.
+        DELETE repetido con acceso válido a ese marcador devuelve 204.
+        Una sesión desconocida o un token ajeno devuelve 404; una sesión vencida, 410.
+        No puede revocar archivos ya descargados ni transferencias ya autorizadas.
+      responses:
+        "204":
+          description: Acceso revocado; sin cuerpo de respuesta.
+          headers:
+            Cache-Control:
+              $ref: "#/components/headers/NoStore"
+            X-Request-Id:
+              $ref: "#/components/headers/RequestId"
+        "401":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "410":
+          $ref: "#/components/responses/Error"
+        default:
+          $ref: "#/components/responses/Error"
+  /sessions/{sessionId}/answers/{fieldId}:
+    parameters:
+      - $ref: "#/components/parameters/SessionId"
+      - $ref: "#/components/parameters/FieldId"
+    patch:
+      operationId: saveAnswer
+      tags: [Answers]
+      x-feature: "001"
+      summary: Validar y guardar una respuesta confirmada.
+      description: |
+        confirmed debe ser true. null solo omite apoyoPreferido; no equivale a sin-apoyo.
+        Se rechazan controles y saltos de línea antes de normalizar texto.
+        Se normaliza a NFC, se recortan extremos y se reducen espacios consecutivos.
+        Las longitudes de negocio cuentan grafemas, no bytes ni unidades UTF-16.
+        El campo y la plantilla determinan caracteres, límites y opciones admitidas.
+        Una actualización válida incrementa revision una vez, incluso al omitir apoyo.
+        expectedRevision desactualizada devuelve 409 REVISION_CONFLICT sin escribir.
+        Se comprueba idempotencia antes de la revisión, después de autorizar la sesión.
+        La respuesta contiene el snapshot confirmado; el frontend puede avanzar.
+        Al cambiar respuestas, una exportación anterior pasa a OUTDATED.
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SaveAnswerRequest"
+            examples:
+              name:
+                value: {value: Ana Pérez Demo, confirmed: true, expectedRevision: 0}
+              workshop:
+                value: {value: alfabetizacion-digital, confirmed: true, expectedRevision: 3}
+              omittedSupport:
+                value: {value: null, confirmed: true, expectedRevision: 5}
+      responses:
+        "200":
+          $ref: "#/components/responses/SnapshotMutation"
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "409":
+          $ref: "#/components/responses/Error"
+        "410":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/Error"
+        "429":
+          $ref: "#/components/responses/Error"
+        default:
+          $ref: "#/components/responses/Error"
+  /sessions/{sessionId}/example:
+    parameters:
+      - $ref: "#/components/parameters/SessionId"
+    post:
+      operationId: useExample
+      tags: [Sessions]
+      x-feature: "002"
+      summary: Continuar con el ejemplo revisado conservando respuestas confirmadas.
+      description: |
+        Cambia inputMode a EXAMPLE e invalida el documento y análisis activos.
+        Conserva templateId, templateVersion, respuestas, revision y expiresAt.
+        Los trabajos tardíos del documento previo no pueden reemplazar esta guía.
+        expectedDocumentId debe coincidir con el activo, o ser null si no existe.
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UseExampleRequest"
+            examples:
+              withoutDocument:
+                value: {expectedDocumentId: null}
+      responses:
+        "200":
+          $ref: "#/components/responses/SnapshotMutation"
+        "401":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "409":
+          $ref: "#/components/responses/Error"
+        "410":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/Error"
+        default:
+          $ref: "#/components/responses/Error"
+  /sessions/{sessionId}/upload:
+    parameters:
+      - $ref: "#/components/parameters/SessionId"
+    post:
+      operationId: authorizeUpload
+      tags: [Documents]
+      x-feature: "002"
+      summary: Autorizar la subida directa de un archivo concreto a S3.
+      description: |
+        No recibe binarios. Crea un documentId nuevo y sustituye el documento activo
+        si expectedDocumentId coincide. Conserva todas las respuestas.
+        Devuelve un POST firmado con clave, tipo, tamaño declarado y vencimiento
+        fijados por política. El cliente copia fields en FormData y añade file al final,
+        sin añadir Authorization de PasoClaro ni fijar el Content-Type multipart.
+        S3 responde 204 al aceptar el archivo; ese 204 no confirma su reconocimiento.
+        Los errores directos de S3 siguen el formato AWS, no Problem Details.
+        El worker verifica contenido, página, contraseña, tamaño y formulario real.
+        La autorización dura como máximo 60 s y nunca supera expiresAt de la sesión
+        ni la vigencia de las credenciales usadas para firmarla.
+        Una autorización repetida con la misma clave de idempotencia puede haber
+        vencido; para otra autorización se usa una clave nueva y el documento activo.
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UploadRequest"
+            examples:
+              pdf:
+                value:
+                  fileName: taller-demo-v1.pdf
+                  contentType: application/pdf
+                  fileSizeBytes: 174080
+                  expectedDocumentId: null
+              jpeg:
+                value:
+                  fileName: formulario.jpg
+                  contentType: image/jpeg
+                  fileSizeBytes: 102400
+                  expectedDocumentId: null
+              png:
+                value:
+                  fileName: formulario.png
+                  contentType: image/png
+                  fileSizeBytes: 204800
+                  expectedDocumentId: null
+      responses:
+        "201":
+          description: Autorización emitida; el documento aún espera su carga.
+          headers:
+            Cache-Control:
+              $ref: "#/components/headers/NoStore"
+            X-Request-Id:
+              $ref: "#/components/headers/RequestId"
+            Idempotency-Replayed:
+              $ref: "#/components/headers/IdempotencyReplayed"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UploadAuthorized"
+              examples:
+                pdf:
+                  externalValue: ./examples/upload-authorized.json
+        "401":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "409":
+          $ref: "#/components/responses/Error"
+        "410":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/Error"
+        "429":
+          $ref: "#/components/responses/Error"
+        default:
+          $ref: "#/components/responses/Error"
+  /sessions/{sessionId}/analysis/retry:
+    parameters:
+      - $ref: "#/components/parameters/SessionId"
+    post:
+      operationId: retryAnalysis
+      tags: [Documents]
+      x-feature: "002"
+      summary: Reanalizar el archivo activo después de un fallo recuperable.
+      description: |
+        Solo admite un documento FAILED con problem.retryable=true y original retenido.
+        Un archivo rechazado por calidad, formato o versión requiere otra captura.
+        Un documento todavía en curso no se vuelve a encolar: 409 REQUEST_IN_PROGRESS.
+        Crea otro documentId mediante una copia privada en uploads/; ObjectCreated:Copy
+        activa el mismo worker. Solo el nuevo identificador puede publicar resultados.
+        Conserva respuestas y revision. El 202 indica aceptación, no guía terminada.
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RetryAnalysisRequest"
+            examples:
+              retry:
+                value: {expectedDocumentId: 22222222-2222-4222-8222-222222222222}
+      responses:
+        "202":
+          $ref: "#/components/responses/SnapshotMutation"
+        "401":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "409":
+          $ref: "#/components/responses/Error"
+        "410":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/Error"
+        "429":
+          $ref: "#/components/responses/Error"
+        default:
+          $ref: "#/components/responses/Error"
+  /sessions/{sessionId}/speech:
+    parameters:
+      - $ref: "#/components/parameters/SessionId"
+    post:
+      operationId: createSpeech
+      tags: [Speech]
+      x-feature: "003"
+      summary: Preparar lectura acotada a una instrucción, respuesta o resumen.
+      description: |
+        QUESTION lee pregunta, explicación y opciones. ORIGINAL_INSTRUCTION lee el
+        origen revisado. CONFIRMED_ANSWER y SUMMARY leen valores del servidor tras
+        comprobar expectedRevision. DRAFT_ANSWER permite escuchar un borrador de
+        nombre o domicilio de hasta el máximo de grafemas del campo, aunque aún no
+        cumpla la longitud mínima de respuesta. No guarda ni confirma ese borrador.
+        Solo admite texto plano de esos campos; no interpreta SSML ni obtiene contenido desde URLs.
+        QUESTION requiere una guía READY; si no está lista, devuelve 409 GUIDE_NOT_READY.
+        La voz y el idioma efectivos se devuelven desde la configuración del backend.
+        El audio se obtiene con un GET autorizado; nunca con una URL S3 pública.
+        Repetir esta operación puede emitir otro audioId reutilizando el mismo audio.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SpeechRequest"
+            examples:
+              question:
+                value: {purpose: QUESTION, fieldId: nombreCompleto}
+              draft:
+                value: {purpose: DRAFT_ANSWER, fieldId: domicilio, draftText: Calle Ejemplo 132}
+              summary:
+                value: {purpose: SUMMARY, expectedRevision: 6}
+      responses:
+        "200":
+          description: Audio preparado o recuperado de caché, con acceso por sesión.
+          headers:
+            Cache-Control:
+              $ref: "#/components/headers/NoStore"
+            X-Request-Id:
+              $ref: "#/components/headers/RequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SpeechResource"
+              examples:
+                ready:
+                  externalValue: ./examples/speech-ready.json
+        "401":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "409":
+          $ref: "#/components/responses/Error"
+        "410":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/Error"
+        "429":
+          $ref: "#/components/responses/Error"
+        default:
+          $ref: "#/components/responses/Error"
+  /sessions/{sessionId}/speech/{audioId}/content:
+    parameters:
+      - $ref: "#/components/parameters/SessionId"
+      - name: audioId
+        in: path
+        required: true
+        schema: {$ref: "#/components/schemas/Uuid"}
+    get:
+      operationId: getSpeechContent
+      tags: [Speech]
+      x-feature: "003"
+      summary: Descargar audio privado después de verificar la sesión.
+      description: |
+        Angular solicita el binario con Authorization, crea un object URL para
+        reproducirlo y lo libera al dejar de usarlo. Un audioId de otra sesión se
+        trata como no encontrado. Vence a los 5 minutos o al vencer la sesión,
+        lo que ocurra primero. No redirige al objeto S3.
+      responses:
+        "200":
+          description: Bytes MP3; hasta 2 MiB. Sin respuesta JSON.
+          headers:
+            Cache-Control:
+              $ref: "#/components/headers/NoStore"
+            X-Request-Id:
+              $ref: "#/components/headers/RequestId"
+          content:
+            audio/mpeg:
+              schema: {}
+        "401":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "410":
+          $ref: "#/components/responses/Error"
+        default:
+          $ref: "#/components/responses/Error"
+  /sessions/{sessionId}/transcription:
+    parameters:
+      - $ref: "#/components/parameters/SessionId"
+    post:
+      operationId: authorizeTranscription
+      tags: [Speech]
+      x-feature: "003"
+      summary: Autorizar un turno de dictado directo con Amazon Transcribe.
+      description: |
+        Solo nombreCompleto y domicilio. La conexión recibe PCM mono de 16 kHz,
+        signed 16-bit little-endian, sin cabecera WAV, dentro de AWS EventStream.
+        El navegador resamplea y codifica el audio; no envía blobs WebM/Opus como PCM.
+        El idioma objetivo es es-US. El servidor fija región y parámetros de firma.
+        La URL autoriza iniciar la conexión durante como máximo 60 s, limitada además
+        por la sesión y las credenciales temporales. No contiene el token de PasoClaro.
+        Ese vencimiento no limita la duración de un WebSocket ya abierto.
+        maxDurationSeconds=60 es un límite que debe aplicar el cliente, no un corte
+        garantizado por AWS ni un límite de gasto impuesto por la firma.
+        El cliente correlaciona clientTurnId y fieldId, ignora parciales como confirmados,
+        descarta resultados tardíos y cierra el socket al cancelar o cambiar de campo.
+        La autorización y la transcripción no modifican answers; guardar exige PATCH.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TranscriptionRequest"
+            examples:
+              address:
+                value: {fieldId: domicilio, clientTurnId: 66666666-6666-4666-8666-666666666666}
+      responses:
+        "200":
+          description: Autorización temporal para iniciar un único turno del cliente.
+          headers:
+            Cache-Control:
+              $ref: "#/components/headers/NoStore"
+            X-Request-Id:
+              $ref: "#/components/headers/RequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TranscriptionAuthorized"
+              examples:
+                address:
+                  externalValue: ./examples/transcription-authorized.json
+        "401":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "409":
+          $ref: "#/components/responses/Error"
+        "410":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/Error"
+        "429":
+          $ref: "#/components/responses/Error"
+        default:
+          $ref: "#/components/responses/Error"
+  /sessions/{sessionId}/export:
+    parameters:
+      - $ref: "#/components/parameters/SessionId"
+    post:
+      operationId: createExport
+      tags: [Exports]
+      x-feature: "001"
+      summary: Generar o recuperar el PDF de la revisión confirmada.
+      description: |
+        Requiere guide READY, cinco campos obligatorios válidos y reviewConfirmed=true.
+        expectedRevision debe coincidir con la revisión guardada. El backend no conoce
+        los borradores locales: Angular bloquea esta acción hasta guardarlos o descartarlos.
+        Para la misma revisión se puede reutilizar el PDF sin regenerarlo.
+        Devuelve 200 después de completar PDF y metadatos; no devuelve un trabajo pendiente.
+        Un fallo devuelve 503 EXPORT_UNAVAILABLE conservando las respuestas.
+        No incrementa revision. No envía el formulario a una entidad externa.
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ExportRequest"
+            examples:
+              reviewed:
+                value: {expectedRevision: 6, reviewConfirmed: true}
+      responses:
+        "200":
+          description: PDF de la revisión solicitada disponible por descarga autorizada.
+          headers:
+            Cache-Control:
+              $ref: "#/components/headers/NoStore"
+            X-Request-Id:
+              $ref: "#/components/headers/RequestId"
+            Idempotency-Replayed:
+              $ref: "#/components/headers/IdempotencyReplayed"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ExportResource"
+              examples:
+                ready:
+                  externalValue: ./examples/export-ready.json
+        "401":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "409":
+          $ref: "#/components/responses/Error"
+        "410":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/Error"
+        "429":
+          $ref: "#/components/responses/Error"
+        default:
+          $ref: "#/components/responses/Error"
+  /sessions/{sessionId}/exports/{exportId}/content:
+    parameters:
+      - $ref: "#/components/parameters/SessionId"
+      - name: exportId
+        in: path
+        required: true
+        schema: {$ref: "#/components/schemas/Uuid"}
+    get:
+      operationId: getExportContent
+      tags: [Exports]
+      x-feature: "001"
+      summary: Descargar el PDF vigente verificando acceso y revisión.
+      description: |
+        Angular solicita el PDF como Blob con Authorization y ofrece su descarga local.
+        La API lee S3 en privado y devuelve bytes; no responde con una redirección.
+        Un exportId ajeno devuelve 404 y una revisión anterior, 409 EXPORT_OUTDATED.
+        Revocar o vencer la sesión bloquea nuevas solicitudes de esta ruta.
+        Un archivo ya recibido en el dispositivo no se puede revocar desde la API.
+      responses:
+        "200":
+          description: PDF de una página, completo y legible, de hasta 2 MiB.
+          headers:
+            Content-Disposition:
+              schema: {type: string}
+              example: attachment; filename="inscripcion-taller-demo-v1.pdf"
+            Cache-Control:
+              $ref: "#/components/headers/NoStore"
+            X-Request-Id:
+              $ref: "#/components/headers/RequestId"
+          content:
+            application/pdf:
+              schema: {}
+        "401":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "409":
+          $ref: "#/components/responses/Error"
+        "410":
+          $ref: "#/components/responses/Error"
+        default:
+          $ref: "#/components/responses/Error"
+components:
+  securitySchemes:
+    SessionBearer:
+      type: http
+      scheme: bearer
+      bearerFormat: opaque
+      description: |
+        Token aleatorio de 32 bytes codificado base64url sin padding (43 caracteres).
+        Se envía solo en Authorization. El sessionId por sí solo no autoriza acceso.
+        Se conserva en el mismo navegador, fuera de URLs y registros técnicos.
+  parameters:
+    SessionId:
+      name: sessionId
+      in: path
+      required: true
+      schema: {$ref: "#/components/schemas/Uuid"}
+    FieldId:
+      name: fieldId
+      in: path
+      required: true
+      schema: {$ref: "#/components/schemas/FieldId"}
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: |
+        UUID nuevo por intención de escritura. Se reutiliza al reintentar exactamente
+        el mismo método, ruta y JSON, y se conserva hasta recibir confirmación.
+        Cambiar payload o ruta con la misma clave devuelve 409 IDEMPOTENCY_KEY_REUSED.
+        La respuesta 2xx confirmada se recuerda hasta el vencimiento de la sesión.
+        Un replay no repite efectos y lleva Idempotency-Replayed=true.
+        Tras un replay Angular consulta GET para recuperar el snapshot más reciente.
+        Una ejecución aún sin resolver devuelve 409 REQUEST_IN_PROGRESS y Retry-After.
+        Autorizar la sesión precede a consultar cualquier respuesta recordada.
+      schema: {$ref: "#/components/schemas/Uuid"}
+  headers:
+    NoStore:
+      description: Las respuestas no deben guardarse en cachés HTTP.
+      schema: {type: string, const: no-store}
+    RequestId:
+      description: Identificador técnico de la solicitud de la aplicación.
+      schema: {$ref: "#/components/schemas/Uuid"}
+    IdempotencyReplayed:
+      description: Indica que la intención ya se había confirmado, sin repetir efectos.
+      schema: {type: boolean}
+  responses:
+    SnapshotMutation:
+      description: Mutación confirmada o recuperada mediante idempotencia.
+      headers:
+        Cache-Control:
+          $ref: "#/components/headers/NoStore"
+        X-Request-Id:
+          $ref: "#/components/headers/RequestId"
+        Idempotency-Replayed:
+          $ref: "#/components/headers/IdempotencyReplayed"
+      content:
+        application/json:
+          schema: {$ref: "#/components/schemas/SessionSnapshot"}
+    Error:
+      description: |
+        Error HTTP. 400 JSON o parámetros mal formados; 401 falta Bearer válido en
+        formato; 404 sesión/recurso inexistente o token ajeno; 409 conflicto de
+        revisión/documento o trabajo en curso; 410 acceso/recurso vencido o revocado;
+        413 cuerpo demasiado grande; 415 Content-Type no admitido; 422 reglas o
+        esquema incumplidos; 429 límite de solicitudes; 503 dependencia no disponible.
+        El resto de 5xx usa INTERNAL_ERROR. Los mensajes no incluyen respuestas,
+        secretos, claves S3, URLs firmadas ni trazas internas.
+        Los fallos previos a Lambda pueden tener el formato básico de API Gateway.
+      headers:
+        Cache-Control:
+          $ref: "#/components/headers/NoStore"
+        X-Request-Id:
+          $ref: "#/components/headers/RequestId"
+        Retry-After:
+          description: Segundos antes de reintentar; puede faltar en errores del gateway.
+          schema: {type: integer, minimum: 1}
+        WWW-Authenticate:
+          description: Presente en 401 de la aplicación.
+          schema: {type: string}
+          example: Bearer realm="PasoClaro"
+      content:
+        application/problem+json:
+          schema: {$ref: "#/components/schemas/Problem"}
+          examples:
+            validation:
+              externalValue: ./examples/problem-validation.json
+            conflict:
+              externalValue: ./examples/problem-revision-conflict.json
+        application/json:
+          schema: {$ref: "#/components/schemas/GatewayError"}
+          example: {message: Too Many Requests}
+  schemas:
+    Uuid:
+      type: string
+      format: uuid
+    NullableUuid:
+      type: [string, "null"]
+      format: uuid
+    DateTime:
+      type: string
+      format: date-time
+      description: Fecha UTC RFC 3339, terminada en Z.
+      pattern: 'Z$'
+    FieldId:
+      type: string
+      enum: [nombreCompleto, domicilio, distrito, taller, turno, apoyoPreferido]
+    TextFieldId:
+      type: string
+      enum: [nombreCompleto, domicilio]
+    Revision:
+      type: integer
+      minimum: 0
+      description: Contador de escrituras de respuestas; empieza en cero.
+    CreateSessionRequest:
+      type: object
+      additionalProperties: false
+      required: [templateId, templateVersion, inputMode]
+      properties:
+        templateId: {type: string, const: taller-demo}
+        templateVersion: {type: string, const: v1}
+        inputMode: {type: string, enum: [EXAMPLE, UPLOAD]}
+    SessionCreated:
+      type: object
+      additionalProperties: false
+      required: [session, accessToken, tokenType]
+      properties:
+        session: {$ref: "#/components/schemas/SessionSnapshot"}
+        accessToken:
+          type: string
+          pattern: '^[A-Za-z0-9_-]{43}$'
+          description: Token de acceso; nunca se devuelve desde GET.
+        tokenType: {type: string, const: Bearer}
+    SessionSnapshot:
+      type: object
+      additionalProperties: false
+      required: [sessionId, status, revision, createdAt, updatedAt, expiresAt, form, source, guide, answers, progress, export, pollAfterSeconds]
+      properties:
+        sessionId: {$ref: "#/components/schemas/Uuid"}
+        status:
+          type: string
+          enum: [PREPARING, ACTIVE, COMPLETED]
+          description: |
+            PREPARING si la guía activa no está lista; ACTIVE si permite responder;
+            COMPLETED si existe un PDF READY de la revisión actual. No se devuelven
+            snapshots de sesiones vencidas o revocadas.
+        revision: {$ref: "#/components/schemas/Revision"}
+        createdAt: {$ref: "#/components/schemas/DateTime"}
+        updatedAt: {$ref: "#/components/schemas/DateTime"}
+        expiresAt: {$ref: "#/components/schemas/DateTime"}
+        form: {$ref: "#/components/schemas/FormDefinition"}
+        source: {$ref: "#/components/schemas/InputSource"}
+        guide: {$ref: "#/components/schemas/Guide"}
+        answers: {$ref: "#/components/schemas/Answers"}
+        progress: {$ref: "#/components/schemas/Progress"}
+        export:
+          oneOf:
+            - $ref: "#/components/schemas/ExportState"
+            - type: "null"
+        pollAfterSeconds:
+          type: [integer, "null"]
+          minimum: 2
+          maximum: 10
+          description: 2 mientras se espera un análisis activo; null cuando no hace falta polling.
+    FormDefinition:
+      type: object
+      additionalProperties: false
+      required: [templateId, templateVersion, title, language, pageCount, demoNotice, fields]
+      properties:
+        templateId: {type: string, const: taller-demo}
+        templateVersion: {type: string, const: v1}
+        title: {type: string}
+        language: {type: string, const: es}
+        pageCount: {type: integer, const: 1}
+        demoNotice: {type: string}
+        fields:
+          type: array
+          minItems: 6
+          maxItems: 6
+          items: {$ref: "#/components/schemas/FormField"}
+          x-field-order: [nombreCompleto, domicilio, distrito, taller, turno, apoyoPreferido]
+          description: Identificadores únicos en orden de pregunta; primeros cinco obligatorios.
+    FormField:
+      type: object
+      additionalProperties: false
+      required: [id, order, label, question, required, kind, example, instruction, options, textValidation]
+      properties:
+        id: {$ref: "#/components/schemas/FieldId"}
+        order: {type: integer, minimum: 1, maximum: 6}
+        label: {type: string}
+        question: {type: string}
+        required: {type: boolean}
+        kind: {type: string, enum: [TEXT, SINGLE_CHOICE]}
+        example: {type: string}
+        instruction: {$ref: "#/components/schemas/Instruction"}
+        options:
+          type: array
+          maxItems: 4
+          items: {$ref: "#/components/schemas/Choice"}
+        textValidation:
+          oneOf:
+            - $ref: "#/components/schemas/TextValidation"
+            - type: "null"
+      allOf:
+        - if:
+            properties: {kind: {const: TEXT}}
+          then:
+            properties:
+              options: {maxItems: 0}
+              textValidation: {$ref: "#/components/schemas/TextValidation"}
+          else:
+            properties:
+              options: {minItems: 2}
+              textValidation: {type: "null"}
+    Instruction:
+      type: object
+      additionalProperties: false
+      required: [id, text, pageNumber]
+      properties:
+        id: {type: string, pattern: '^instruccion-(nombreCompleto|domicilio|distrito|taller|turno|apoyoPreferido)$'}
+        text: {type: string, minLength: 1}
+        pageNumber: {type: integer, const: 1}
+    Choice:
+      type: object
+      additionalProperties: false
+      required: [value, label]
+      properties:
+        value: {type: string, minLength: 1, maxLength: 40}
+        label: {type: string, minLength: 1, maxLength: 100}
+    TextValidation:
+      type: object
+      additionalProperties: false
+      required: [minGraphemes, maxGraphemes, characterSet, normalization]
+      properties:
+        minGraphemes: {type: integer, enum: [2, 5]}
+        maxGraphemes: {type: integer, enum: [80, 140]}
+        characterSet:
+          type: string
+          enum: [PERSON_NAME, POSTAL_ADDRESS]
+          description: |
+            Repertorio latin-v1 de taller-demo/v1, compartido por Java y Angular.
+            PERSON_NAME admite letras latinas y sus marcas, espacios, punto,
+            guion y apóstrofo recto/curvo y requiere al menos una letra.
+            POSTAL_ADDRESS añade dígitos ASCII y la puntuación del repertorio.
+            Las marcas acompañan una letra, hasta dos por grafema en NFD.
+            Ambos rechazan controles antes de normalizar. El repertorio y
+            los fixtures están en specs/001-formulario-guiado/contracts/.
+        normalization: {type: string, const: NFC_TRIM_COLLAPSE_SPACES}
+    InputSource:
+      type: object
+      additionalProperties: false
+      required: [mode, document]
+      properties:
+        mode: {type: string, enum: [EXAMPLE, UPLOAD]}
+        document:
+          oneOf:
+            - $ref: "#/components/schemas/Document"
+            - type: "null"
+      allOf:
+        - if:
+            properties: {mode: {const: EXAMPLE}}
+          then:
+            properties: {document: {type: "null"}}
+    Document:
+      type: object
+      additionalProperties: false
+      required: [documentId, status, fileName, contentType, fileSizeBytes, pageCount, createdAt, updatedAt, problem]
+      properties:
+        documentId: {$ref: "#/components/schemas/Uuid"}
+        status:
+          type: string
+          enum: [AWAITING_UPLOAD, QUEUED, ANALYZING, PREPARING_GUIDE, READY, REJECTED, FAILED]
+        fileName: {type: string, maxLength: 120}
+        contentType: {$ref: "#/components/schemas/InputMediaType"}
+        fileSizeBytes: {type: integer, minimum: 1, maximum: 5242880}
+        pageCount: {type: [integer, "null"], minimum: 1}
+        createdAt: {$ref: "#/components/schemas/DateTime"}
+        updatedAt: {$ref: "#/components/schemas/DateTime"}
+        problem:
+          oneOf:
+            - $ref: "#/components/schemas/DocumentProblem"
+            - type: "null"
+    DocumentProblem:
+      type: object
+      additionalProperties: false
+      required: [code, message, retryable, actions]
+      properties:
+        code:
+          type: string
+          enum: [EMPTY_FILE, FILE_SIZE_MISMATCH, FILE_TOO_LARGE, UNSUPPORTED_FILE_TYPE, ENCRYPTED_PDF, MULTIPLE_PAGES, UNRECOGNIZED_FORM, UNREADABLE_DOCUMENT, INCONSISTENT_FORM, ANALYSIS_FAILED, ANALYSIS_DISPATCH_FAILED]
+        message: {type: string}
+        retryable:
+          type: boolean
+          description: true solo permite repetir el análisis de un original retenido y admisible.
+        actions:
+          type: array
+          minItems: 1
+          uniqueItems: true
+          items: {type: string, enum: [CHOOSE_FILE, RETRY_ANALYSIS, USE_EXAMPLE]}
+    Guide:
+      type: object
+      additionalProperties: false
+      required: [status, origin, documentId, items]
+      properties:
+        status: {type: string, enum: [WAITING, READY, FAILED]}
+        origin: {type: [string, "null"], enum: [PREPARED, GENERATED, null]}
+        documentId: {$ref: "#/components/schemas/NullableUuid"}
+        items:
+          type: array
+          maxItems: 6
+          items: {$ref: "#/components/schemas/GuideItem"}
+      allOf:
+        - if:
+            properties: {status: {const: READY}}
+          then:
+            properties:
+              origin: {type: string, enum: [PREPARED, GENERATED]}
+              items: {minItems: 6}
+          else:
+            properties:
+              origin: {type: "null"}
+              items: {maxItems: 0}
+    GuideItem:
+      type: object
+      additionalProperties: false
+      required: [fieldId, explanation, source]
+      properties:
+        fieldId: {$ref: "#/components/schemas/FieldId"}
+        explanation: {type: string, minLength: 1, maxLength: 280}
+        source:
+          type: object
+          additionalProperties: false
+          required: [instructionId, text, pageNumber, documentId]
+          properties:
+            instructionId: {type: string}
+            text: {type: string, minLength: 1}
+            pageNumber: {type: integer, const: 1}
+            documentId: {$ref: "#/components/schemas/NullableUuid"}
+    Answer:
+      type: object
+      additionalProperties: false
+      required: [fieldId, value, displayValue, confirmed, revision, updatedAt]
+      properties:
+        fieldId: {$ref: "#/components/schemas/FieldId"}
+        value:
+          type: [string, "null"]
+          maxLength: 1024
+          description: Texto normalizado u opción canónica; null solo en apoyoPreferido.
+        displayValue: {type: string, maxLength: 1024}
+        confirmed: {type: boolean, const: true}
+        revision: {type: integer, minimum: 1}
+        updatedAt: {$ref: "#/components/schemas/DateTime"}
+    NullableAnswer:
+      oneOf:
+        - $ref: "#/components/schemas/Answer"
+        - type: "null"
+    Answers:
+      type: object
+      additionalProperties: false
+      required: [nombreCompleto, domicilio, distrito, taller, turno, apoyoPreferido]
+      description: |
+        Cada clave sin confirmar vale null. Una omisión confirmada de apoyo es un
+        objeto Answer con value=null y displayValue="No indicado", no un slot null.
+        fieldId de cada objeto debe coincidir con la clave que lo contiene.
+      properties:
+        nombreCompleto: {$ref: "#/components/schemas/NullableAnswer"}
+        domicilio: {$ref: "#/components/schemas/NullableAnswer"}
+        distrito: {$ref: "#/components/schemas/NullableAnswer"}
+        taller: {$ref: "#/components/schemas/NullableAnswer"}
+        turno: {$ref: "#/components/schemas/NullableAnswer"}
+        apoyoPreferido: {$ref: "#/components/schemas/NullableAnswer"}
+    Progress:
+      type: object
+      additionalProperties: false
+      description: |
+        PREPARATION y currentFieldId=null mientras la guía no esté lista.
+        FORM señala el primer campo todavía sin confirmar en el orden de la plantilla.
+        Si los seis campos están confirmados y no hay PDF actual, REVIEW con campo null.
+        Un PDF actual y guía lista sitúan el recorrido en RESULT con campo null.
+        canExport solo depende de guía lista y cinco obligatorios válidos; un apoyo
+        no visitado no impide exportar. El modo de edición y el retorno a Revisión
+        se mantienen en Angular, fuera de este punto persistido de recuperación.
+      required: [currentStep, currentFieldId, confirmedCount, requiredConfirmedCount, totalFields, requiredFields, canExport]
+      properties:
+        currentStep: {type: string, enum: [PREPARATION, FORM, REVIEW, RESULT]}
+        currentFieldId:
+          oneOf:
+            - $ref: "#/components/schemas/FieldId"
+            - type: "null"
+        confirmedCount: {type: integer, minimum: 0, maximum: 6}
+        requiredConfirmedCount: {type: integer, minimum: 0, maximum: 5}
+        totalFields: {type: integer, const: 6}
+        requiredFields: {type: integer, const: 5}
+        canExport:
+          type: boolean
+          description: Guía lista y cinco obligatorios confirmados y válidos; no conoce borradores locales.
+    SaveAnswerRequest:
+      type: object
+      additionalProperties: false
+      required: [value, confirmed, expectedRevision]
+      properties:
+        value:
+          type: [string, "null"]
+          maxLength: 1024
+          description: |
+            Límite de transporte antes de normalizar. Los límites reales de 2–80
+            y 5–140 grafemas se validan después según el fieldId de la ruta.
+            Selecciones usan valores canónicos; null solo omite apoyoPreferido.
+        confirmed: {type: boolean, const: true}
+        expectedRevision: {$ref: "#/components/schemas/Revision"}
+    UseExampleRequest:
+      type: object
+      additionalProperties: false
+      required: [expectedDocumentId]
+      properties:
+        expectedDocumentId: {$ref: "#/components/schemas/NullableUuid"}
+    InputMediaType:
+      type: string
+      enum: [application/pdf, image/jpeg, image/png]
+    UploadRequest:
+      type: object
+      additionalProperties: false
+      required: [fileName, contentType, fileSizeBytes, expectedDocumentId]
+      properties:
+        fileName:
+          type: string
+          minLength: 1
+          maxLength: 120
+          pattern: '^[^\\/\x00-\x1f\x7f-\x9f]+\.(?:[jJ][pP][eE]?[gG]|[pP][nN][gG]|[pP][dD][fF])$'
+          description: Nombre base, sin rutas ni caracteres de control; debe corresponder al tipo declarado.
+        contentType: {$ref: "#/components/schemas/InputMediaType"}
+        fileSizeBytes: {type: integer, minimum: 1, maximum: 5242880}
+        expectedDocumentId: {$ref: "#/components/schemas/NullableUuid"}
+      allOf:
+        - if:
+            properties: {contentType: {const: application/pdf}}
+          then:
+            properties:
+              fileName: {pattern: '\.[pP][dD][fF]$'}
+        - if:
+            properties: {contentType: {const: image/jpeg}}
+          then:
+            properties:
+              fileName: {pattern: '\.[jJ][pP][eE]?[gG]$'}
+        - if:
+            properties: {contentType: {const: image/png}}
+          then:
+            properties:
+              fileName: {pattern: '\.[pP][nN][gG]$'}
+    UploadAuthorized:
+      type: object
+      additionalProperties: false
+      required: [documentId, upload, session]
+      properties:
+        documentId: {$ref: "#/components/schemas/Uuid"}
+        upload: {$ref: "#/components/schemas/S3PostAuthorization"}
+        session: {$ref: "#/components/schemas/SessionSnapshot"}
+    S3PostAuthorization:
+      type: object
+      additionalProperties: false
+      required: [method, url, fields, expiresAt, fileSizeBytes, maxFileSizeBytes, successStatus]
+      properties:
+        method: {type: string, const: POST}
+        url:
+          type: string
+          format: uri
+          pattern: '^https://'
+        fields:
+          type: object
+          required: [key, policy, Content-Type, success_action_status, x-amz-algorithm, x-amz-credential, x-amz-date, x-amz-security-token, x-amz-signature]
+          additionalProperties: {type: string}
+          properties:
+            key: {type: string}
+            policy: {type: string}
+            Content-Type: {$ref: "#/components/schemas/InputMediaType"}
+            success_action_status: {type: string, const: "204"}
+            x-amz-algorithm: {type: string, const: AWS4-HMAC-SHA256}
+            x-amz-credential: {type: string}
+            x-amz-date: {type: string}
+            x-amz-security-token: {type: string}
+            x-amz-signature: {type: string}
+          description: Copiar todos los campos sin modificarlos y añadir el archivo al final.
+        expiresAt: {$ref: "#/components/schemas/DateTime"}
+        fileSizeBytes:
+          type: integer
+          minimum: 1
+          maximum: 5242880
+          description: La política exige el tamaño declarado exacto, además del límite global.
+        maxFileSizeBytes: {type: integer, const: 5242880}
+        successStatus: {type: integer, const: 204}
+    RetryAnalysisRequest:
+      type: object
+      additionalProperties: false
+      required: [expectedDocumentId]
+      properties:
+        expectedDocumentId: {$ref: "#/components/schemas/Uuid"}
+    SpeechRequest:
+      oneOf:
+        - $ref: "#/components/schemas/InstructionSpeechRequest"
+        - $ref: "#/components/schemas/ConfirmedAnswerSpeechRequest"
+        - $ref: "#/components/schemas/DraftSpeechRequest"
+        - $ref: "#/components/schemas/SummarySpeechRequest"
+      discriminator:
+        propertyName: purpose
+        mapping:
+          QUESTION: "#/components/schemas/InstructionSpeechRequest"
+          ORIGINAL_INSTRUCTION: "#/components/schemas/InstructionSpeechRequest"
+          CONFIRMED_ANSWER: "#/components/schemas/ConfirmedAnswerSpeechRequest"
+          DRAFT_ANSWER: "#/components/schemas/DraftSpeechRequest"
+          SUMMARY: "#/components/schemas/SummarySpeechRequest"
+    InstructionSpeechRequest:
+      type: object
+      additionalProperties: false
+      required: [purpose, fieldId]
+      properties:
+        purpose: {type: string, enum: [QUESTION, ORIGINAL_INSTRUCTION]}
+        fieldId: {$ref: "#/components/schemas/FieldId"}
+    ConfirmedAnswerSpeechRequest:
+      type: object
+      additionalProperties: false
+      required: [purpose, fieldId, expectedRevision]
+      properties:
+        purpose: {type: string, const: CONFIRMED_ANSWER}
+        fieldId: {$ref: "#/components/schemas/FieldId"}
+        expectedRevision: {$ref: "#/components/schemas/Revision"}
+    DraftSpeechRequest:
+      type: object
+      additionalProperties: false
+      required: [purpose, fieldId, draftText]
+      properties:
+        purpose: {type: string, const: DRAFT_ANSWER}
+        fieldId: {$ref: "#/components/schemas/TextFieldId"}
+        draftText:
+          type: string
+          minLength: 1
+          maxLength: 1024
+          description: Texto plano no vacío, normalizado y acotado al máximo de grafemas del campo.
+    SummarySpeechRequest:
+      type: object
+      additionalProperties: false
+      required: [purpose, expectedRevision]
+      properties:
+        purpose: {type: string, const: SUMMARY}
+        expectedRevision: {$ref: "#/components/schemas/Revision"}
+    SpeechResource:
+      type: object
+      additionalProperties: false
+      required: [audioId, audioPath, mediaType, languageCode, voiceId, expiresAt]
+      properties:
+        audioId: {$ref: "#/components/schemas/Uuid"}
+        audioPath:
+          type: string
+          format: uri-reference
+          pattern: '^/sessions/[^/]+/speech/[^/]+/content$'
+          description: Concatenar con apiBaseUrl; la solicitud GET lleva Bearer.
+        mediaType: {type: string, const: audio/mpeg}
+        languageCode: {type: string, enum: [es-US, es-ES, es-MX]}
+        voiceId: {type: string, minLength: 1}
+        expiresAt: {$ref: "#/components/schemas/DateTime"}
+    TranscriptionRequest:
+      type: object
+      additionalProperties: false
+      required: [fieldId, clientTurnId]
+      properties:
+        fieldId: {$ref: "#/components/schemas/TextFieldId"}
+        clientTurnId: {$ref: "#/components/schemas/Uuid"}
+    TranscriptionAuthorized:
+      type: object
+      additionalProperties: false
+      required: [transcriptionId, clientTurnId, fieldId, webSocketUrl, connectExpiresAt, languageCode, sampleRateHertz, channels, audioEncoding, sampleFormat, framing, maxDurationSeconds]
+      properties:
+        transcriptionId: {$ref: "#/components/schemas/Uuid"}
+        clientTurnId: {$ref: "#/components/schemas/Uuid"}
+        fieldId: {$ref: "#/components/schemas/TextFieldId"}
+        webSocketUrl:
+          type: string
+          format: uri
+          pattern: '^wss://'
+          description: Capacidad temporal confidencial; usar exactamente como se devuelve.
+        connectExpiresAt: {$ref: "#/components/schemas/DateTime"}
+        languageCode: {type: string, const: es-US}
+        sampleRateHertz: {type: integer, const: 16000}
+        channels: {type: integer, const: 1}
+        audioEncoding: {type: string, const: pcm}
+        sampleFormat: {type: string, const: SIGNED_16_BIT_LE}
+        framing: {type: string, const: AWS_EVENTSTREAM}
+        maxDurationSeconds:
+          type: integer
+          const: 60
+          description: Límite de interfaz; no es la duración impuesta por la URL firmada.
+    ExportRequest:
+      type: object
+      additionalProperties: false
+      required: [expectedRevision, reviewConfirmed]
+      properties:
+        expectedRevision: {$ref: "#/components/schemas/Revision"}
+        reviewConfirmed: {type: boolean, const: true}
+    ExportResource:
+      type: object
+      additionalProperties: false
+      required: [exportId, revision, downloadPath, mediaType, fileName, createdAt, expiresAt]
+      properties:
+        exportId: {$ref: "#/components/schemas/Uuid"}
+        revision: {$ref: "#/components/schemas/Revision"}
+        downloadPath:
+          type: string
+          format: uri-reference
+          pattern: '^/sessions/[^/]+/exports/[^/]+/content$'
+          description: Concatenar con apiBaseUrl; no abrir como enlace anónimo ni añadir tokens a la ruta.
+        mediaType: {type: string, const: application/pdf}
+        fileName: {type: string, const: inscripcion-taller-demo-v1.pdf}
+        createdAt: {$ref: "#/components/schemas/DateTime"}
+        expiresAt: {$ref: "#/components/schemas/DateTime"}
+    ExportState:
+      type: object
+      additionalProperties: false
+      required: [status, resource]
+      properties:
+        status: {type: string, enum: [READY, OUTDATED]}
+        resource: {$ref: "#/components/schemas/ExportResource"}
+    FieldError:
+      type: object
+      additionalProperties: false
+      required: [fieldId, pointer, code, message]
+      properties:
+        fieldId:
+          oneOf:
+            - $ref: "#/components/schemas/FieldId"
+            - type: "null"
+        pointer:
+          type: string
+          description: JSON Pointer al miembro incorrecto, o cadena vacía para el cuerpo.
+          pattern: '^(?:/.*)?$'
+        code:
+          type: string
+          enum: [REQUIRED, INVALID_CHARACTERS, TOO_SHORT, TOO_LONG, INVALID_OPTION, UNKNOWN_FIELD, REQUIRED_CONFIRMATION, INVALID_VALUE, UNEXPECTED_PROPERTY]
+        message: {type: string}
+    Problem:
+      type: object
+      description: Problem Details RFC 9457 con extensiones de PasoClaro; no refleja valores enviados.
+      required: [type, title, status, detail, instance, code, requestId, retryable]
+      allOf:
+        - if:
+            required: [limitScope]
+          then:
+            properties:
+              code: {const: RATE_LIMITED}
+              status: {const: 429}
+        - if:
+            required: [limitScope]
+            properties:
+              limitScope: {enum: [SESSION, DEMO]}
+          then:
+            properties:
+              retryable: {const: false}
+      properties:
+        type:
+          type: string
+          format: uri
+          pattern: '^urn:pasoclaro:problem:'
+        title: {type: string}
+        status: {type: integer, minimum: 400, maximum: 599}
+        detail: {type: string}
+        instance:
+          type: string
+          format: uri
+          description: URN de la solicitud, sin tokens, consultas ni datos del formulario.
+        code:
+          type: string
+          pattern: '^[A-Z][A-Z0-9_]*$'
+        requestId: {$ref: "#/components/schemas/Uuid"}
+        retryable: {type: boolean}
+        limitScope:
+          type: string
+          enum: [REQUEST_RATE, SESSION, DEMO]
+          description: |
+            Extensión de RATE_LIMITED. SESSION y DEMO no se reponen automáticamente
+            y llevan retryable=false; Retry-After solo acompaña límites temporales.
+        currentRevision:
+          $ref: "#/components/schemas/Revision"
+        errors:
+          type: array
+          items: {$ref: "#/components/schemas/FieldError"}
+    GatewayError:
+      type: object
+      required: [message]
+      properties:
+        message: {type: string}
+      description: |
+        Forma básica posible antes de Spring Boot. El cliente usa el status HTTP
+        y un mensaje local en español; no muestra literalmente mensajes técnicos.

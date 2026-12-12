@@ -1,0 +1,37 @@
+{
+  "templateId": "taller-demo",
+  "templateVersion": "v1",
+  "language": "es",
+  "items": [
+    {
+      "fieldId": "nombreCompleto",
+      "instructionId": "instruccion-nombreCompleto",
+      "explanation": "Escribe un nombre inventado. Puedes añadir apellidos inventados."
+    },
+    {
+      "fieldId": "domicilio",
+      "instructionId": "instruccion-domicilio",
+      "explanation": "Escribe una dirección inventada. Puedes usar «s/n» si no tiene número."
+    },
+    {
+      "fieldId": "distrito",
+      "instructionId": "instruccion-distrito",
+      "explanation": "Elige Norte, Centro o Sur para este ejemplo."
+    },
+    {
+      "fieldId": "taller",
+      "instructionId": "instruccion-taller",
+      "explanation": "Elige el taller al que quieres inscribirte en esta prueba."
+    },
+    {
+      "fieldId": "turno",
+      "instructionId": "instruccion-turno",
+      "explanation": "Elige mañana, de 9 a 11, o tarde, de 15 a 17. Ambos turnos sirven para cualquier taller."
+    },
+    {
+      "fieldId": "apoyoPreferido",
+      "instructionId": "instruccion-apoyoPreferido",
+      "explanation": "Si quieres, elige un apoyo para el taller. También puedes dejar esta pregunta sin responder."
+    }
+  ]
+}

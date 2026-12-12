@@ -1,0 +1,410 @@
+openapi: 3.1.1
+jsonSchemaDialect: https://json-schema.org/draft/2020-12/schema
+info:
+  title: PasoClaro API — 001 Formulario guiado
+  version: 1.0.0
+  description: Proyección de contracts/openapi.yaml para la entrega escrita. Contrato objetivo, sin implementación.
+    Solo inputMode EXAMPLE. Componentes compartidos referenciados, no duplicados.
+servers:
+- url: http://localhost:8080/api/v1
+  description: Desarrollo local; la URL AWS se configurará durante el despliegue.
+tags:
+- name: Sessions
+  description: Creación, recuperación, selección del ejemplo y revocación.
+- name: Answers
+  description: Respuestas confirmadas y control de revisión.
+- name: Exports
+  description: Generación y descarga del PDF de prueba.
+security:
+- SessionBearer: []
+paths:
+  /sessions:
+    post:
+      operationId: createSession
+      tags:
+      - Sessions
+      x-feature: '001'
+      summary: Crear una sesión anónima para el formulario de prueba.
+      description: 'Emite un token aleatorio de 256 bits y conserva solo su hash.
+
+        EXAMPLE prepara inmediatamente la guía revisada. UPLOAD espera un archivo.
+
+        No admite Idempotency-Key ni reintento automático: si se pierde la respuesta,
+
+        iniciar otro intento crea otra sesión; la sesión inaccesible caduca a las 24 h.
+
+        El cliente conserva el acceso recibido antes de abandonar esta pantalla.
+
+
+        En 001 solo se admite EXAMPLE; UPLOAD se rechaza con 422.
+
+        '
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateSessionRequest001'
+            examples:
+              example:
+                value:
+                  templateId: taller-demo
+                  templateVersion: v1
+                  inputMode: EXAMPLE
+      responses:
+        '201':
+          description: Sesión creada; accessToken solo se devuelve en esta respuesta.
+          headers:
+            Location:
+              description: Ruta desde el origen HTTP, incluida la base /api/v1.
+              schema:
+                type: string
+                format: uri-reference
+              example: /api/v1/sessions/11111111-1111-4111-8111-111111111111
+            Cache-Control:
+              $ref: ../../../contracts/openapi.yaml#/components/headers/NoStore
+            X-Request-Id:
+              $ref: ../../../contracts/openapi.yaml#/components/headers/RequestId
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionCreated001'
+              examples:
+                prepared:
+                  externalValue: ../../../contracts/examples/session-created.json
+        '400':
+          $ref: ../../../contracts/openapi.yaml#/components/responses/Error
+        '422':
+          $ref: ../../../contracts/openapi.yaml#/components/responses/Error
+        '429':
+          $ref: ../../../contracts/openapi.yaml#/components/responses/Error
+        default:
+          $ref: ../../../contracts/openapi.yaml#/components/responses/Error
+  /sessions/{sessionId}:
+    parameters:
+    - $ref: ../../../contracts/openapi.yaml#/components/parameters/SessionId
+    get:
+      operationId: getSession
+      tags:
+      - Sessions
+      x-feature: '001'
+      summary: Recuperar formulario, guía, respuestas, progreso y estado del documento.
+      description: Snapshot del ejemplo preparado, sin documento ni polling. La autorización, recuperación
+        y errores siguen el contrato compartido.
+      responses:
+        '200':
+          description: Estado vigente de la sesión.
+          headers:
+            Cache-Control:
+              $ref: ../../../contracts/openapi.yaml#/components/headers/NoStore
+            X-Request-Id:
+              $ref: ../../../contracts/openapi.yaml#/components/headers/RequestId
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionSnapshot001'
+              examples:
+                initial:
+                  externalValue: ../../../contracts/examples/session-initial.json
+                completed:
+                  externalValue: ../../../contracts/examples/session-completed.json
+        '401':
+          $ref: ../../../contracts/openapi.yaml#/components/responses/Error
+        '404':
+          $ref: ../../../contracts/openapi.yaml#/components/responses/Error
+        '410':
+          $ref: ../../../contracts/openapi.yaml#/components/responses/Error
+        '429':
+          $ref: ../../../contracts/openapi.yaml#/components/responses/Error
+        default:
+          $ref: ../../../contracts/openapi.yaml#/components/responses/Error
+    delete:
+      operationId: deleteSession
+      tags:
+      - Sessions
+      x-feature: '001'
+      summary: Revocar el acceso a la sesión y solicitar la limpieza de sus archivos.
+      description: 'La revocación se confirma antes del 204. Desde entonces no se emiten
+
+        autorizaciones ni se aceptan nuevas descargas de PDF/audio o respuestas.
+
+        La limpieza física puede terminar después. La API conserva un marcador
+
+        mínimo hasta el vencimiento para admitir reintentos con el mismo token.
+
+        DELETE repetido con acceso válido a ese marcador devuelve 204.
+
+        Una sesión desconocida o un token ajeno devuelve 404; una sesión vencida, 410.
+
+        No puede revocar archivos ya descargados ni transferencias ya autorizadas.
+
+        '
+      responses:
+        '204':
+          description: Acceso revocado; sin cuerpo de respuesta.
+          headers:
+            Cache-Control:
+              $ref: ../../../contracts/openapi.yaml#/components/headers/NoStore
+            X-Request-Id:
+              $ref: ../../../contracts/openapi.yaml#/components/headers/RequestId
+        '401':
+          $ref: ../../../contracts/openapi.yaml#/components/responses/Error
+        '404':
+          $ref: ../../../contracts/openapi.yaml#/components/responses/Error
+        '410':
+          $ref: ../../../contracts/openapi.yaml#/components/responses/Error
+        default:
+          $ref: ../../../contracts/openapi.yaml#/components/responses/Error
+  /sessions/{sessionId}/answers/{fieldId}:
+    parameters:
+    - $ref: ../../../contracts/openapi.yaml#/components/parameters/SessionId
+    - $ref: ../../../contracts/openapi.yaml#/components/parameters/FieldId
+    patch:
+      operationId: saveAnswer
+      tags:
+      - Answers
+      x-feature: '001'
+      summary: Validar y guardar una respuesta confirmada.
+      description: 'confirmed debe ser true. null solo omite apoyoPreferido; no equivale a sin-apoyo.
+
+        Se rechazan controles y saltos de línea antes de normalizar texto.
+
+        Se normaliza a NFC, se recortan extremos y se reducen espacios consecutivos.
+
+        Las longitudes de negocio cuentan grafemas, no bytes ni unidades UTF-16.
+
+        El campo y la plantilla determinan caracteres, límites y opciones admitidas.
+
+        Una actualización válida incrementa revision una vez, incluso al omitir apoyo.
+
+        expectedRevision desactualizada devuelve 409 REVISION_CONFLICT sin escribir.
+
+        Se comprueba idempotencia antes de la revisión, después de autorizar la sesión.
+
+        La respuesta contiene el snapshot confirmado; el frontend puede avanzar.
+
+        Al cambiar respuestas, una exportación anterior pasa a OUTDATED.
+
+        '
+      parameters:
+      - $ref: ../../../contracts/openapi.yaml#/components/parameters/IdempotencyKey
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: ../../../contracts/openapi.yaml#/components/schemas/SaveAnswerRequest
+            examples:
+              name:
+                value:
+                  value: Ana Pérez Demo
+                  confirmed: true
+                  expectedRevision: 0
+              workshop:
+                value:
+                  value: alfabetizacion-digital
+                  confirmed: true
+                  expectedRevision: 3
+              omittedSupport:
+                value:
+                  value: null
+                  confirmed: true
+                  expectedRevision: 5
+      responses:
+        '200':
+          $ref: '#/components/responses/SnapshotMutation001'
+        '400':
+          $ref: ../../../contracts/openapi.yaml#/components/responses/Error
+        '401':
+          $ref: ../../../contracts/openapi.yaml#/components/responses/Error
+        '404':
+          $ref: ../../../contracts/openapi.yaml#/components/responses/Error
+        '409':
+          $ref: ../../../contracts/openapi.yaml#/components/responses/Error
+        '410':
+          $ref: ../../../contracts/openapi.yaml#/components/responses/Error
+        '422':
+          $ref: ../../../contracts/openapi.yaml#/components/responses/Error
+        '429':
+          $ref: ../../../contracts/openapi.yaml#/components/responses/Error
+        default:
+          $ref: ../../../contracts/openapi.yaml#/components/responses/Error
+  /sessions/{sessionId}/export:
+    parameters:
+    - $ref: ../../../contracts/openapi.yaml#/components/parameters/SessionId
+    post:
+      operationId: createExport
+      tags:
+      - Exports
+      x-feature: '001'
+      summary: Generar o recuperar el PDF de la revisión confirmada.
+      description: 'Requiere guide READY, cinco campos obligatorios válidos y reviewConfirmed=true.
+
+        expectedRevision debe coincidir con la revisión guardada. El backend no conoce
+
+        los borradores locales: Angular bloquea esta acción hasta guardarlos o descartarlos.
+
+        Para la misma revisión se puede reutilizar el PDF sin regenerarlo.
+
+        Devuelve 200 después de completar PDF y metadatos; no devuelve un trabajo pendiente.
+
+        Un fallo devuelve 503 EXPORT_UNAVAILABLE conservando las respuestas.
+
+        No incrementa revision. No envía el formulario a una entidad externa.
+
+        '
+      parameters:
+      - $ref: ../../../contracts/openapi.yaml#/components/parameters/IdempotencyKey
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: ../../../contracts/openapi.yaml#/components/schemas/ExportRequest
+            examples:
+              reviewed:
+                value:
+                  expectedRevision: 6
+                  reviewConfirmed: true
+      responses:
+        '200':
+          description: PDF de la revisión solicitada disponible por descarga autorizada.
+          headers:
+            Cache-Control:
+              $ref: ../../../contracts/openapi.yaml#/components/headers/NoStore
+            X-Request-Id:
+              $ref: ../../../contracts/openapi.yaml#/components/headers/RequestId
+            Idempotency-Replayed:
+              $ref: ../../../contracts/openapi.yaml#/components/headers/IdempotencyReplayed
+          content:
+            application/json:
+              schema:
+                $ref: ../../../contracts/openapi.yaml#/components/schemas/ExportResource
+              examples:
+                ready:
+                  externalValue: ../../../contracts/examples/export-ready.json
+        '401':
+          $ref: ../../../contracts/openapi.yaml#/components/responses/Error
+        '404':
+          $ref: ../../../contracts/openapi.yaml#/components/responses/Error
+        '409':
+          $ref: ../../../contracts/openapi.yaml#/components/responses/Error
+        '410':
+          $ref: ../../../contracts/openapi.yaml#/components/responses/Error
+        '422':
+          $ref: ../../../contracts/openapi.yaml#/components/responses/Error
+        '429':
+          $ref: ../../../contracts/openapi.yaml#/components/responses/Error
+        default:
+          $ref: ../../../contracts/openapi.yaml#/components/responses/Error
+  /sessions/{sessionId}/exports/{exportId}/content:
+    parameters:
+    - $ref: ../../../contracts/openapi.yaml#/components/parameters/SessionId
+    - name: exportId
+      in: path
+      required: true
+      schema:
+        $ref: ../../../contracts/openapi.yaml#/components/schemas/Uuid
+    get:
+      operationId: getExportContent
+      tags:
+      - Exports
+      x-feature: '001'
+      summary: Descargar el PDF vigente verificando acceso y revisión.
+      description: 'Angular solicita el PDF como Blob con Authorization y ofrece su descarga local.
+
+        La API lee S3 en privado y devuelve bytes; no responde con una redirección.
+
+        Un exportId ajeno devuelve 404 y una revisión anterior, 409 EXPORT_OUTDATED.
+
+        Revocar o vencer la sesión bloquea nuevas solicitudes de esta ruta.
+
+        Un archivo ya recibido en el dispositivo no se puede revocar desde la API.
+
+        '
+      responses:
+        '200':
+          description: PDF de una página, completo y legible, de hasta 2 MiB.
+          headers:
+            Content-Disposition:
+              schema:
+                type: string
+              example: attachment; filename="inscripcion-taller-demo-v1.pdf"
+            Cache-Control:
+              $ref: ../../../contracts/openapi.yaml#/components/headers/NoStore
+            X-Request-Id:
+              $ref: ../../../contracts/openapi.yaml#/components/headers/RequestId
+          content:
+            application/pdf:
+              schema: {}
+        '401':
+          $ref: ../../../contracts/openapi.yaml#/components/responses/Error
+        '404':
+          $ref: ../../../contracts/openapi.yaml#/components/responses/Error
+        '409':
+          $ref: ../../../contracts/openapi.yaml#/components/responses/Error
+        '410':
+          $ref: ../../../contracts/openapi.yaml#/components/responses/Error
+        default:
+          $ref: ../../../contracts/openapi.yaml#/components/responses/Error
+components:
+  securitySchemes:
+    SessionBearer:
+      $ref: ../../../contracts/openapi.yaml#/components/securitySchemes/SessionBearer
+  responses:
+    SnapshotMutation001:
+      description: Mutación confirmada o recuperada mediante idempotencia.
+      headers:
+        Cache-Control:
+          $ref: ../../../contracts/openapi.yaml#/components/headers/NoStore
+        X-Request-Id:
+          $ref: ../../../contracts/openapi.yaml#/components/headers/RequestId
+        Idempotency-Replayed:
+          $ref: ../../../contracts/openapi.yaml#/components/headers/IdempotencyReplayed
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/SessionSnapshot001'
+  schemas:
+    CreateSessionRequest001:
+      allOf:
+      - $ref: ../../../contracts/openapi.yaml#/components/schemas/CreateSessionRequest
+      - type: object
+        properties:
+          inputMode:
+            const: EXAMPLE
+    SessionCreated001:
+      allOf:
+      - $ref: ../../../contracts/openapi.yaml#/components/schemas/SessionCreated
+      - type: object
+        properties:
+          session:
+            $ref: '#/components/schemas/SessionSnapshot001'
+    SessionSnapshot001:
+      allOf:
+      - $ref: ../../../contracts/openapi.yaml#/components/schemas/SessionSnapshot
+      - type: object
+        properties:
+          status:
+            enum:
+            - ACTIVE
+            - COMPLETED
+          source:
+            type: object
+            properties:
+              mode:
+                const: EXAMPLE
+              document:
+                type: 'null'
+          guide:
+            type: object
+            properties:
+              status:
+                const: READY
+              origin:
+                const: PREPARED
+              documentId:
+                type: 'null'
+          pollAfterSeconds:
+            type: 'null'

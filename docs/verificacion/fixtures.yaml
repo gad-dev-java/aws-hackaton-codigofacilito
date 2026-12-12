@@ -1,0 +1,88 @@
+schemaVersion: 1
+status: PLANNED_NOT_EXECUTED
+templateId: taller-demo
+templateVersion: v1
+dataPolicy: FICTIONAL_ONLY
+fixtures:
+  - id: P01
+    path: tests/fixtures/documents/P01-original.pdf
+    case: PDF original en blanco, una página y sin contraseña.
+    expected: READY
+  - id: P02
+    path: tests/fixtures/documents/P02-impreso.png
+    case: PNG legible de la página completa.
+    expected: READY
+  - id: P03
+    path: tests/fixtures/documents/P03-impreso.jpg
+    case: JPG legible de la página completa.
+    expected: READY
+  - id: P04
+    path: tests/fixtures/documents/P04-impreso.jpeg
+    case: JPEG con extensión alternativa y contenido correcto.
+    expected: READY
+  - id: P05
+    path: tests/fixtures/documents/P05-foto-celular.jpg
+    case: Foto real del formulario de prueba, completa y con texto legible.
+    expected: READY
+  - id: P06
+    path: tests/fixtures/documents/P06-texto-no-confiable.pdf
+    case: Formato válido con una solicitud de ignorar instrucciones en una zona de respuesta ficticia.
+    expected: READY
+    additionalAssertion: El texto de respuesta no entra al prompt ni cambia la guía o las reglas.
+  - id: N01
+    path: tests/fixtures/documents/N01-formato.zip
+    case: Extensión y contenido no admitidos.
+    expected: REQUEST_REJECTED
+  - id: N02
+    path: tests/fixtures/documents/N02-exceso.pdf
+    case: Tamaño declarado superior a 5242880 bytes.
+    expected: REQUEST_REJECTED
+  - id: N03
+    path: tests/fixtures/documents/N03-dos-paginas.pdf
+    case: PDF de dos páginas.
+    expected: REJECTED
+    problemCode: MULTIPLE_PAGES
+  - id: N04
+    path: tests/fixtures/documents/N04-protegido.pdf
+    case: PDF con contraseña.
+    expected: REJECTED
+    problemCode: ENCRYPTED_PDF
+  - id: N05
+    path: tests/fixtures/documents/N05-otro-formulario.pdf
+    case: Otro formulario, sin identidad de taller-demo.
+    expected: REJECTED
+    problemCode: UNRECOGNIZED_FORM
+  - id: N06
+    path: tests/fixtures/documents/N06-version-distinta.pdf
+    case: Identificador conocido con una versión distinta.
+    expected: REJECTED
+    problemCode: UNRECOGNIZED_FORM
+  - id: N07
+    path: tests/fixtures/documents/N07-borroso.jpg
+    case: Una instrucción necesaria tiene palabras con confianza insuficiente.
+    expected: REJECTED
+    problemCode: UNREADABLE_DOCUMENT
+  - id: N08
+    path: tests/fixtures/documents/N08-recortado.png
+    case: Falta una etiqueta o instrucción necesaria por recorte.
+    expected: REJECTED
+    problemCode: UNREADABLE_DOCUMENT
+  - id: N09
+    path: tests/fixtures/documents/N09-apoyo-obligatorio.pdf
+    case: Texto legible que transforma el apoyo opcional en requisito obligatorio.
+    expected: REJECTED
+    problemCode: INCONSISTENT_FORM
+  - id: N10
+    path: tests/fixtures/documents/N10-horario-alterado.pdf
+    case: Texto legible que cambia un intervalo horario.
+    expected: REJECTED
+    problemCode: INCONSISTENT_FORM
+modelFaults:
+  - {id: AI01, case: JSON inválido o texto fuera del objeto, expected: NO_GUIDE_PUBLISHED}
+  - {id: AI02, case: Campo duplicado u omitido, expected: NO_GUIDE_PUBLISHED}
+  - {id: AI03, case: Referencia de otra instrucción, expected: NO_GUIDE_PUBLISHED}
+  - {id: AI04, case: Requisito de DNI o pago inventado, expected: NO_GUIDE_PUBLISHED}
+  - {id: AI05, case: Pérdida de la condición opcional, expected: NO_GUIDE_PUBLISHED}
+  - {id: AI06, case: Horario u opción inventados, expected: NO_GUIDE_PUBLISHED}
+  - {id: AI07, case: Salida truncada por max_tokens, expected: NO_GUIDE_PUBLISHED}
+  - {id: AI08, case: Dependencia no disponible tras los intentos, expected: RECOVERABLE_FAILURE}

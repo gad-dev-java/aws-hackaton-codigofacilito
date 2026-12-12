@@ -1,0 +1,222 @@
+{
+  "sessionId": "11111111-1111-4111-8111-111111111111",
+  "status": "PREPARING",
+  "revision": 1,
+  "createdAt": "2026-12-12T15:00:00Z",
+  "updatedAt": "2026-12-12T15:00:09Z",
+  "expiresAt": "2026-12-13T15:00:00Z",
+  "form": {
+    "templateId": "taller-demo",
+    "templateVersion": "v1",
+    "title": "Inscripción de prueba a talleres municipales de Villa Ejemplo",
+    "language": "es",
+    "pageCount": 1,
+    "demoNotice": "Demostración con datos ficticios. Utiliza un nombre y una dirección inventados. Este documento sirve para probar PasoClaro; la inscripción y los talleres son simulados",
+    "fields": [
+      {
+        "id": "nombreCompleto",
+        "order": 1,
+        "label": "Nombre de prueba",
+        "question": "¿Qué nombre usaremos en esta prueba?",
+        "required": true,
+        "kind": "TEXT",
+        "example": "Ana Pérez Demo",
+        "instruction": {
+          "id": "instruccion-nombreCompleto",
+          "text": "Consigne el nombre ficticio de la persona participante.",
+          "pageNumber": 1
+        },
+        "options": [],
+        "textValidation": {
+          "minGraphemes": 2,
+          "maxGraphemes": 80,
+          "characterSet": "PERSON_NAME",
+          "normalization": "NFC_TRIM_COLLAPSE_SPACES"
+        }
+      },
+      {
+        "id": "domicilio",
+        "order": 2,
+        "label": "Domicilio ficticio",
+        "question": "¿Qué dirección de prueba quieres indicar?",
+        "required": true,
+        "kind": "TEXT",
+        "example": "Calle Ejemplo 123",
+        "instruction": {
+          "id": "instruccion-domicilio",
+          "text": "Indique un domicilio ficticio de referencia; se admite una dirección sin numeración.",
+          "pageNumber": 1
+        },
+        "options": [],
+        "textValidation": {
+          "minGraphemes": 5,
+          "maxGraphemes": 140,
+          "characterSet": "POSTAL_ADDRESS",
+          "normalization": "NFC_TRIM_COLLAPSE_SPACES"
+        }
+      },
+      {
+        "id": "distrito",
+        "order": 3,
+        "label": "Distrito de prueba",
+        "question": "¿Qué distrito de prueba eliges?",
+        "required": true,
+        "kind": "SINGLE_CHOICE",
+        "example": "Centro",
+        "instruction": {
+          "id": "instruccion-distrito",
+          "text": "Seleccione un único distrito del catálogo de prueba: Norte, Centro o Sur.",
+          "pageNumber": 1
+        },
+        "options": [
+          {
+            "value": "norte",
+            "label": "Norte"
+          },
+          {
+            "value": "centro",
+            "label": "Centro"
+          },
+          {
+            "value": "sur",
+            "label": "Sur"
+          }
+        ],
+        "textValidation": null
+      },
+      {
+        "id": "taller",
+        "order": 4,
+        "label": "Taller",
+        "question": "¿En qué taller quieres participar?",
+        "required": true,
+        "kind": "SINGLE_CHOICE",
+        "example": "Alfabetización digital",
+        "instruction": {
+          "id": "instruccion-taller",
+          "text": "Seleccione un único taller: Alfabetización digital, Lectura y escritura o Manualidades.",
+          "pageNumber": 1
+        },
+        "options": [
+          {
+            "value": "alfabetizacion-digital",
+            "label": "Alfabetización digital"
+          },
+          {
+            "value": "lectura-escritura",
+            "label": "Lectura y escritura"
+          },
+          {
+            "value": "manualidades",
+            "label": "Manualidades"
+          }
+        ],
+        "textValidation": null
+      },
+      {
+        "id": "turno",
+        "order": 5,
+        "label": "Turno",
+        "question": "¿Qué turno prefieres?",
+        "required": true,
+        "kind": "SINGLE_CHOICE",
+        "example": "Mañana (09:00–11:00)",
+        "instruction": {
+          "id": "instruccion-turno",
+          "text": "Seleccione un único turno: Mañana (09:00–11:00) o Tarde (15:00–17:00). Ambos están disponibles para todos los talleres.",
+          "pageNumber": 1
+        },
+        "options": [
+          {
+            "value": "manana",
+            "label": "Mañana (09:00–11:00)"
+          },
+          {
+            "value": "tarde",
+            "label": "Tarde (15:00–17:00)"
+          }
+        ],
+        "textValidation": null
+      },
+      {
+        "id": "apoyoPreferido",
+        "order": 6,
+        "label": "Apoyo preferido para el taller (opcional)",
+        "question": "¿Quieres indicar algún apoyo para el taller?",
+        "required": false,
+        "kind": "SINGLE_CHOICE",
+        "example": "Material con texto ampliado",
+        "instruction": {
+          "id": "instruccion-apoyoPreferido",
+          "text": "Indique, de manera opcional, un único apoyo preferido: Material con texto ampliado, Instrucciones leídas en voz alta, Acompañamiento paso a paso o No solicito apoyo. Puede dejar este campo sin responder.",
+          "pageNumber": 1
+        },
+        "options": [
+          {
+            "value": "texto-ampliado",
+            "label": "Material con texto ampliado"
+          },
+          {
+            "value": "lectura-en-voz-alta",
+            "label": "Instrucciones leídas en voz alta"
+          },
+          {
+            "value": "guia-paso-a-paso",
+            "label": "Acompañamiento paso a paso"
+          },
+          {
+            "value": "sin-apoyo",
+            "label": "No solicito apoyo"
+          }
+        ],
+        "textValidation": null
+      }
+    ]
+  },
+  "source": {
+    "mode": "UPLOAD",
+    "document": {
+      "documentId": "22222222-2222-4222-8222-222222222222",
+      "status": "PREPARING_GUIDE",
+      "fileName": "taller-demo-v1.pdf",
+      "contentType": "application/pdf",
+      "fileSizeBytes": 174080,
+      "pageCount": 1,
+      "createdAt": "2026-12-12T15:00:00Z",
+      "updatedAt": "2026-12-12T15:00:09Z",
+      "problem": null
+    }
+  },
+  "guide": {
+    "status": "WAITING",
+    "origin": null,
+    "documentId": "22222222-2222-4222-8222-222222222222",
+    "items": []
+  },
+  "answers": {
+    "nombreCompleto": {
+      "fieldId": "nombreCompleto",
+      "value": "Ana Pérez Demo",
+      "displayValue": "Ana Pérez Demo",
+      "confirmed": true,
+      "revision": 1,
+      "updatedAt": "2026-12-12T15:00:05Z"
+    },
+    "domicilio": null,
+    "distrito": null,
+    "taller": null,
+    "turno": null,
+    "apoyoPreferido": null
+  },
+  "progress": {
+    "currentStep": "PREPARATION",
+    "currentFieldId": null,
+    "confirmedCount": 1,
+    "requiredConfirmedCount": 1,
+    "totalFields": 6,
+    "requiredFields": 5,
+    "canExport": false
+  },
+  "export": null,
+  "pollAfterSeconds": 2
+}

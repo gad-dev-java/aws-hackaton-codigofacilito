@@ -1,0 +1,11 @@
+{
+  "type": "urn:pasoclaro:problem:revision-conflict",
+  "title": "El avance cambió",
+  "status": 409,
+  "detail": "Vuelve a consultar la sesión antes de confirmar otro cambio.",
+  "instance": "urn:uuid:44444444-4444-4444-8444-444444444444",
+  "code": "REVISION_CONFLICT",
+  "requestId": "44444444-4444-4444-8444-444444444444",
+  "retryable": false,
+  "currentRevision": 6
+}

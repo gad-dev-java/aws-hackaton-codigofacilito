@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:pasoclaro:bedrock-guide:v1",
+  "title": "Salida de explicaciones de taller-demo/v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["templateId", "templateVersion", "language", "items"],
+  "properties": {
+    "templateId": {"const": "taller-demo"},
+    "templateVersion": {"const": "v1"},
+    "language": {"const": "es"},
+    "items": {
+      "type": "array",
+      "minItems": 6,
+      "maxItems": 6,
+      "items": {"$ref": "#/$defs/item"},
+      "prefixItems": [
+        {"$ref": "#/$defs/item", "properties": {"fieldId": {"const": "nombreCompleto"}}},
+        {"$ref": "#/$defs/item", "properties": {"fieldId": {"const": "domicilio"}}},
+        {"$ref": "#/$defs/item", "properties": {"fieldId": {"const": "distrito"}}},
+        {"$ref": "#/$defs/item", "properties": {"fieldId": {"const": "taller"}}},
+        {"$ref": "#/$defs/item", "properties": {"fieldId": {"const": "turno"}}},
+        {"$ref": "#/$defs/item", "properties": {"fieldId": {"const": "apoyoPreferido"}}}
+      ],
+      "allOf": [
+        {"contains": {"properties": {"fieldId": {"const": "nombreCompleto"}}}, "minContains": 1, "maxContains": 1},
+        {"contains": {"properties": {"fieldId": {"const": "domicilio"}}}, "minContains": 1, "maxContains": 1},
+        {"contains": {"properties": {"fieldId": {"const": "distrito"}}}, "minContains": 1, "maxContains": 1},
+        {"contains": {"properties": {"fieldId": {"const": "taller"}}}, "minContains": 1, "maxContains": 1},
+        {"contains": {"properties": {"fieldId": {"const": "turno"}}}, "minContains": 1, "maxContains": 1},
+        {"contains": {"properties": {"fieldId": {"const": "apoyoPreferido"}}}, "minContains": 1, "maxContains": 1}
+      ]
+    }
+  },
+  "$defs": {
+    "item": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["fieldId", "instructionId", "explanation"],
+      "properties": {
+        "fieldId": {"enum": ["nombreCompleto", "domicilio", "distrito", "taller", "turno", "apoyoPreferido"]},
+        "instructionId": {"type": "string"},
+        "explanation": {"type": "string", "minLength": 1, "maxLength": 280}
+      },
+      "allOf": [
+        {"if": {"properties": {"fieldId": {"const": "nombreCompleto"}}}, "then": {"properties": {"instructionId": {"const": "instruccion-nombreCompleto"}}}},
+        {"if": {"properties": {"fieldId": {"const": "domicilio"}}}, "then": {"properties": {"instructionId": {"const": "instruccion-domicilio"}}}},
+        {"if": {"properties": {"fieldId": {"const": "distrito"}}}, "then": {"properties": {"instructionId": {"const": "instruccion-distrito"}}}},
+        {"if": {"properties": {"fieldId": {"const": "taller"}}}, "then": {"properties": {"instructionId": {"const": "instruccion-taller"}}}},
+        {"if": {"properties": {"fieldId": {"const": "turno"}}}, "then": {"properties": {"instructionId": {"const": "instruccion-turno"}}}},
+        {"if": {"properties": {"fieldId": {"const": "apoyoPreferido"}}}, "then": {"properties": {"instructionId": {"const": "instruccion-apoyoPreferido"}}}}
+      ]
+    }
+  }
+}

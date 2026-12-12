@@ -1,0 +1,158 @@
+schemaVersion: 1
+profile: demo
+project: PasoClaro
+status: DEFINED_NOT_DEPLOYED
+aws:
+  region: us-east-1
+  stackName: pasoclaro-demo
+  stage: demo
+  resourceTags:
+    Project: PasoClaro
+    Environment: demo
+  accountAccessVerified: false
+compute:
+  runtime: java21
+  architecture: x86_64
+  api:
+    memoryMiB: 1024
+    timeoutSeconds: 25
+    reservedConcurrency: 5
+  documentProcessor:
+    memoryMiB: 1024
+    timeoutSeconds: 90
+    reservedConcurrency: 2
+    asyncMaximumRetryAttempts: 0
+    asyncMaximumEventAgeSeconds: 120
+    jobDeadlineSeconds: 300
+    claimLeaseSeconds: 110
+  provisionedConcurrency: 0
+  snapStartEnabled: false
+  vpcAttached: false
+http:
+  basePath: /api/v1
+  localFrontendOrigin: http://localhost:4200
+  throttleRatePerSecond: 5
+  throttleBurst: 10
+  requestJsonMaxBytes: 16384
+  binaryResponseMaxBytes: 2097152
+  pollIntervalSeconds: 2
+  pollScreenWaitSeconds: 120
+  idempotencyLeaseSeconds: 35
+storage:
+  dynamodb:
+    tableName: pasoclaro-sessions
+    billingMode: PAY_PER_REQUEST
+    partitionKey: PK
+    sortKey: SK
+    ttlAttribute: expiresAt
+    consistentSessionReads: true
+    metaMaxBytes: 65536
+    idempotencyBodyMaxBytes: 65536
+    globalSecondaryIndexes: 0
+    pointInTimeRecoveryEnabled: false
+  s3:
+    publicAccessBlocked: true
+    bucketOwnerEnforced: true
+    encryption: AES256
+    versioningEnabled: true
+    sessionExpirationDays: 1
+    sessionNoncurrentExpirationDays: 1
+    immutableGenericAssets: true
+  sessionLifetimeSeconds: 86400
+  uploadAuthorizationSeconds: 60
+  uploadMaxBytes: 5242880
+  uploadMaxPages: 1
+  audioGrantSeconds: 300
+documents:
+  templateId: taller-demo
+  templateVersion: v1
+  textractOperation: DetectDocumentText
+  textLanguage: es
+  minSourceWordConfidence: 85
+  requireAllFieldLabels: true
+  requireAllSourceInstructions: true
+  instructionMatch: NORMALIZED_EXACT_TOKENS
+  pdfXfaAccepted: false
+  maxAttemptsPerSession: 3
+ai:
+  service: bedrock-runtime
+  operation: Converse
+  modelId: amazon.nova-lite-v1:0
+  inferenceMode: IN_REGION_ON_DEMAND
+  promptVersion: guia-formulario-v1
+  maxInputCharacters: 12000
+  maxOutputTokens: 1500
+  temperature: 0
+  explanationMaxCharacters: 280
+  explanationMaxWords: 50
+  maxGenerationAttempts: 2
+  genericGuideCacheLeaseSeconds: 120
+  genericGuideCacheWaitSeconds: 10
+voice:
+  polly:
+    voiceId: Lupe
+    engine: neural
+    languageCode: es-US
+    outputFormat: mp3
+    sampleRateHertz: 24000
+    maxCharactersPerRequest: 2000
+  transcribe:
+    languageCode: es-US
+    sampleRateHertz: 16000
+    channels: 1
+    encoding: pcm
+    sampleFormat: SIGNED_16_BIT_LE
+    framing: AWS_EVENTSTREAM
+    connectAuthorizationSeconds: 60
+    maxTurnSeconds: 60
+    maxAuthorizationsPerSession: 6
+    maxSimultaneousTurnsPerClient: 1
+limits:
+  maxConfirmedWritesPerSession: 50
+  maxSpeechRequestsPerSession: 30
+  maxExportGenerationsPerSession: 10
+  cumulativeDemo:
+    maxSessionsCreated: 100
+    maxAnalysisAttempts: 300
+    maxBedrockInvocations: 20
+    maxPollyCharacters: 100000
+    maxTranscriptionAuthorizations: 120
+    automaticCounterReset: false
+  outbound:
+    sdkAutomaticAttempts: 1
+    maxApplicationAttempts: 2
+    apiAttemptTimeoutSeconds: 6
+    apiTotalDeadlineSeconds: 18
+    workerAttemptTimeoutSeconds: 10
+    workerTotalDeadlineSecondsPerService: 22
+    backoffBaseMilliseconds: 250
+    backoffMaxMilliseconds: 1500
+budget:
+  currency: USD
+  targetAmount: 10
+  period: MONTHLY
+  scope: PROJECT_TAG
+  costAllocationTag: Project
+  costAllocationValue: PasoClaro
+  actualAlertPercentages: [50, 80, 100]
+  hardBillingCap: false
+  alertsConfigured: false
+operations:
+  mutationsEnabledByDefault: true
+  killSwitchKey: CONTROL#DEMO
+  logRetentionDays: 7
+  logBodies: false
+  logTokens: false
+  logAudio: false
+  logSourceIp: false
+deploymentInputs:
+  defaults:
+    GitHubRepository: https://github.com/gad-dev-java/aws-hackaton-codigofacilito.git
+  required:
+    - AwsProfile
+    - FrontendOrigin
+    - GitHubRepository
+    - BudgetEmail
+  frontendPublicVariables:
+    - API_BASE_URL
+  secretValuesCommitted: false
