@@ -11,6 +11,49 @@ import tools.jackson.databind.json.JsonMapper;
 import static org.assertj.core.api.Assertions.*;
 
 class PdfServiceTest {
+    @Test void widestAdmittedLatinLettersFitAtTheirMaximumLengths() throws Exception {
+        var templates=new TemplateRepository(JsonMapper.builder().build());
+        var service=new PdfService(templates);
+        for(String letter:List.of("\u01C4","\uA74E")) {
+            var values=new LinkedHashMap<String,Answer>();
+            Map<String,String> input=Map.of("nombreCompleto",letter.repeat(80),"domicilio",letter.repeat(140),
+                    "distrito","centro","taller","alfabetizacion-digital","turno","manana");
+            input.forEach((id,value)->{
+                var validated=templates.validator().validate(templates.template(),id,value);
+                assertThat(validated.valid()).as("admitted maximum for %s",id).isTrue();
+                values.put(id,new Answer(id,validated.value(),validated.displayValue(),true,5,Instant.EPOCH));
+            });
+            byte[] result=service.render(values,5);
+            var evidence=java.nio.file.Path.of("../../.local/verification/pdf-latinos-"+Integer.toHexString(letter.codePointAt(0))+".pdf");
+            java.nio.file.Files.createDirectories(evidence.getParent());
+            java.nio.file.Files.write(evidence,result);
+            assertThat(result.length).isLessThanOrEqualTo(2*1024*1024);
+            try(var pdf=Loader.loadPDF(result)) {
+                assertThat(pdf.getNumberOfPages()).isEqualTo(1);
+                var form=pdf.getDocumentCatalog().getAcroForm();
+                assertThat(form.getFields()).hasSize(6);
+                values.forEach((id,answer)->assertThat(form.getField(id).getValueAsString()).isEqualTo(answer.displayValue()));
+                assertThat(form.getField("apoyoPreferido").getValueAsString()).isEqualTo("No indicado");
+                for(var field:form.getFields())for(var widget:field.getWidgets()) {
+                    var parser=new org.apache.pdfbox.pdfparser.PDFStreamParser(widget.getNormalAppearanceStream());
+                    List<Object> commands;
+                    try {commands=parser.parse();}finally {parser.close();}
+                    var sizes=new ArrayList<Float>();
+                    for(int i=1;i<commands.size();i++) {
+                        if(commands.get(i) instanceof org.apache.pdfbox.contentstream.operator.Operator operator
+                                && "Tf".equals(operator.getName()))
+                            sizes.add(((org.apache.pdfbox.cos.COSNumber)commands.get(i-1)).floatValue());
+                    }
+                    assertThat(sizes).as("rendered value size in %s",field.getFullyQualifiedName())
+                            .isNotEmpty().allSatisfy(size->assertThat(size).isGreaterThanOrEqualTo(12));
+                }
+                form.flatten();
+                String text=new PDFTextStripper().getText(pdf);
+                assertThat(text).contains("taller-demo / v1","No indicado");
+                assertThat(text.replaceAll("\\s+","")).contains(letter.repeat(80),letter.repeat(140));
+            }
+        }
+    }
     @Test void sixFieldsLabelsOmissionMaximumsAndEmbeddedFont() throws Exception {
         var templates = new TemplateRepository(JsonMapper.builder().build());
         try(var blank=Loader.loadPDF(templates.bytes("form.pdf"))) {

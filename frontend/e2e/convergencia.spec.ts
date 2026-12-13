@@ -1,5 +1,36 @@
 import { test, expect } from '@playwright/test';
 
+test('a failed confirmation retry associates its field error and allows correction', async ({ page }) => {
+  await page.goto('/preparar');
+  await page.getByRole('button', { name: 'Empezar las preguntas' }).click();
+  await expect(page).toHaveURL(/\/responder\/nombreCompleto$/);
+  const requests: { key: string | undefined; body: unknown }[] = [];
+  const message = 'Corrige el nombre después de reintentar la confirmación.';
+  await page.route('**/sessions/*/answers/nombreCompleto', route => {
+    const request = route.request();
+    requests.push({ key: request.headers()['idempotency-key'], body: request.postDataJSON() });
+    return route.fulfill({ status: requests.length === 1 ? 503 : 422, contentType: 'application/problem+json',
+      headers: { 'Retry-After': '0' }, body: JSON.stringify(requests.length === 1
+        ? { code: 'DEPENDENCY_UNAVAILABLE', detail: 'Intenta confirmar otra vez.', retryable: true }
+        : { code: 'VALIDATION_ERROR', detail: 'Revisa la respuesta indicada.', retryable: false,
+          errors: [{ fieldId: 'nombreCompleto', pointer: '/value', code: 'INVALID_VALUE', message }] }),
+    });
+  });
+  const input = page.getByLabel('Nombre de prueba', { exact: true });
+  await input.fill('Ana Demo');
+  await page.getByRole('button', { name: 'Guardar y continuar' }).click();
+  await page.getByRole('button', { name: 'Reintentar confirmación' }).click();
+  await expect(input).toBeFocused();
+  await expect(input).toHaveAttribute('aria-invalid', 'true');
+  await expect(page.getByText(message, { exact: true })).toHaveCount(1);
+  await expect(input).toHaveValue('Ana Demo');
+  expect(requests).toHaveLength(2); expect(requests[1]).toEqual(requests[0]);
+  await page.unroute('**/sessions/*/answers/nombreCompleto');
+  await input.fill('Ana Corregida Demo');
+  await page.getByRole('button', { name: 'Guardar y continuar' }).click();
+  await expect(page).toHaveURL(/\/responder\/domicilio$/);
+});
+
 test('server field validation is announced through the focused input and can be corrected', async ({ page }) => {
   await page.goto('/preparar');
   await page.getByRole('button', { name: 'Empezar las preguntas' }).click();

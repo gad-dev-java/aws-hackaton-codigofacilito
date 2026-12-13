@@ -25,11 +25,12 @@ public class SessionService {
     private final RuntimeSettings settings;
     private final PrivateObjectStore objects;
     private final Clock clock;
+    private final ServiceIds ids;
     public SessionService(DynamoSessionRepository repository,DemoControlRepository control,SessionTokenService tokens,
             TemplateRepository templates,SessionResponseMapper mapper,ProgressCalculator progress,
-            DemoProperties config,RuntimeSettings settings,PrivateObjectStore objects,Clock clock) {
+            DemoProperties config,RuntimeSettings settings,PrivateObjectStore objects,Clock clock,ServiceIds ids) {
         this.repository=repository;this.control=control;this.tokens=tokens;this.templates=templates;
-        this.mapper=mapper;this.progress=progress;this.config=config;this.settings=settings;this.objects=objects;this.clock=clock;
+        this.mapper=mapper;this.progress=progress;this.config=config;this.settings=settings;this.objects=objects;this.clock=clock;this.ids=ids;
     }
     public void requireMutations() {
         if(!control.current().enabled()) throw ApiException.unavailable("DEMO_UNAVAILABLE");
@@ -40,7 +41,7 @@ public class SessionService {
         var now=clock.instant();
         var answers=new LinkedHashMap<String,Answer>();
         FormField.IDS.forEach(id -> answers.put(id,null));
-        var session=Session.builder().sessionId(UUID.randomUUID()).tokenHash(issued.hash())
+        var session=Session.builder().sessionId(ids.next()).tokenHash(issued.hash())
                 .createdAt(now).updatedAt(now).expiresAt(now.plusSeconds(config.storage().sessionLifetimeSeconds()).getEpochSecond())
                 .accessState("ACTIVE").templateId("taller-demo").templateVersion("v1").inputMode("EXAMPLE")
                 .guide(guideReference()).revision(0).answers(answers).currentStep("FORM").currentFieldId("nombreCompleto")

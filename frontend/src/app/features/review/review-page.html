@@ -24,7 +24,7 @@
   }
   <label class="review-confirm"><input type="checkbox" [checked]="reviewed()" (change)="reviewed.set($any($event.target).checked)">
     <span>Revisé las respuestas y quiero generar el PDF de prueba.</span></label>
-  <app-operation-status (confirmed)="exported()" />
+  <app-operation-status (confirmed)="exported()" (failed)="operationFailed()" />
   <div class="actions">
     <button class="button" [disabled]="!reviewed() || session.busy() || session.hasDrafts() || !!session.pending()" (click)="finish()">Generar mi PDF de prueba →</button>
   </div>
