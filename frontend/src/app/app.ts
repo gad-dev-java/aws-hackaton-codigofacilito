@@ -19,7 +19,7 @@ export class App {
   constructor() {
     effect(()=>{
       const error=this.recovery.session.error();
-      if(this.recovery.terminal(error) && this.recovery.session.credentials.access()) {
+      if(!this.recovery.busy() && this.recovery.terminal(error) && this.recovery.session.credentials.access()) {
         this.recovery.unavailable(error!);void this.router.navigateByUrl('/avance-no-disponible');
       }
     });

@@ -2,9 +2,9 @@
   <button class="back-link" (click)="back()" [disabled]="session.busy() || !!session.pending()">← Volver</button>
   <div class="journey-layout">
     <section class="question-panel">
-      <p class="eyebrow">Pregunta {{field().order}} de 6 · {{field().required ? 'Obligatoria' : 'Opcional'}}</p>
+      <p class="eyebrow" aria-hidden="true">Pregunta {{field().order}} de 6 · {{field().required ? 'Obligatoria' : 'Opcional'}}</p>
       <progress [value]="field().order" max="6" aria-label="Posición en el formulario"></progress>
-      <h1 tabindex="-1">{{field().question}}</h1>
+      <h1 tabindex="-1"><span class="cdk-visually-hidden">Pregunta {{field().order}} de 6, {{field().required ? 'obligatoria' : 'opcional'}}. </span>{{field().question}}</h1>
       <p id="answer-help" class="lead">{{explanation().explanation}}</p>
       @if(field().kind === 'TEXT') {
         <label for="answer-text" class="field-label">{{field().label}}</label>

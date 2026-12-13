@@ -15,5 +15,7 @@ for name, document in (("schema.json", schema), ("guide.json", guide)):
     path = target / name
     if path.exists():
         raise SystemExit(f"Refusing to overwrite versioned resource: {path}")
-    path.write_text(json.dumps(document, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-shutil.copyfile(root / "specs/001-formulario-guiado/contracts/text-rules.json", target / "text-rules.json")
+    path.write_text(json.dumps(document, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n")
+(target / "text-rules.json").write_text(
+    (root / "specs/001-formulario-guiado/contracts/text-rules.json").read_text(encoding="utf-8"),
+    encoding="utf-8", newline="\n")

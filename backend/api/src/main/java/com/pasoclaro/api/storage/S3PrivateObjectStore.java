@@ -32,6 +32,9 @@ public class S3PrivateObjectStore implements PrivateObjectStore {
     }
     @Override public Optional<StoredObject> latest(String key) {
         try {
+            // A scoped ListBucket grant cannot guarantee 404 from HEAD for a missing key.
+            var listing=s3.listObjectsV2(b->b.bucket(bucket).prefix(key).maxKeys(1));
+            if(listing.contents().stream().noneMatch(item->item.key().equals(key)))return Optional.empty();
             var head = s3.headObject(b -> b.bucket(bucket).key(key));
             return Optional.of(new StoredObject(key, head.versionId(), head.metadata().get("sha256"), head.contentLength()));
         } catch (S3Exception e) { if (e.statusCode() == 404) return Optional.empty(); throw e; }

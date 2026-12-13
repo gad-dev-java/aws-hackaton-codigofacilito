@@ -43,6 +43,7 @@ test('responsive matrix, three text sizes and 200 percent CSS zoom',async({page}
   }
   await page.getByRole('link',{name:'Comenzar el ejemplo'}).click();
   await page.getByRole('button',{name:'Empezar las preguntas'}).click();
+  await expect(page).toHaveURL(/\/responder\/nombreCompleto$/);
   for(const width of [320,390,768,1280]) {
     await page.setViewportSize({width,height:900});
     for(const text of [20,22,24]) {

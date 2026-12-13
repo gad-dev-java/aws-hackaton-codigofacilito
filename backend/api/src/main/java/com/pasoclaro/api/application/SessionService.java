@@ -58,7 +58,7 @@ public class SessionService {
                 throw ApiException.unavailable("DEPENDENCY_UNAVAILABLE");
             return objects.put(key,templates.bytes("guide.json"),"application/json");
         });
-        if(!object.sha256().equals(templates.template().assetHashes().get("guide.json")))
+        if(!templates.template().assetHashes().get("guide.json").equals(object.sha256()))
             throw ApiException.unavailable("DEPENDENCY_UNAVAILABLE");
         return new PreparedGuide.Reference("READY","PREPARED",key,object.versionId(),object.sha256(),null);
     }

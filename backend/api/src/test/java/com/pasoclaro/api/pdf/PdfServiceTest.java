@@ -40,5 +40,8 @@ class PdfServiceTest {
             form.flatten();
             assertThat(new PDFTextStripper().getText(pdf)).contains("Demostración","No indicado","Alfabetización digital");
         }
+        values.put("nombreCompleto",new Answer("nombreCompleto","W".repeat(80),"W".repeat(80),true,1,Instant.EPOCH));
+        values.put("domicilio",new Answer("domicilio","W".repeat(140),"W".repeat(140),true,1,Instant.EPOCH));
+        assertThat(service.render(values,5).length).isLessThanOrEqualTo(2097152);
     }
 }

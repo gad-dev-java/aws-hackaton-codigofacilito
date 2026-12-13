@@ -1,4 +1,4 @@
-# US1: accesibilidad — ejecución parcial
+# US1: accesibilidad — ejecución local
 
 2026-12-12, Windows, rama feature/001-formulario-guiado, base 17ed0d0 más cambios.
 
@@ -10,8 +10,10 @@
 | 320/390/768/1280 px, texto 20/22/24 px | Inicio y pregunta sin desbordamiento horizontal: PASÓ en ambos motores |
 | Alto contraste | Cambio de paleta y captura observados en ambos motores |
 | Zoom CSS 200% a 1280 px | Sin desbordamiento; no equivale a zoom nativo del navegador |
-| NVDA y anuncios escuchados | PENDIENTE; usuario instaló NVDA y debe reiniciar |
-| Zoom nativo y recorrido manual completo | PENDIENTE |
+| NVDA | Usuario confirmó pregunta, error y siguiente pregunta/progreso; instalación 2026.3.2 comprobada |
+| Recorrido manual completo | Usuario confirmó en Brave 159.1.101.63: seis campos, edición, descarga y recuperación con teclado |
+| Zoom nativo 200% | Usuario confirmó ausencia de controles ocultos y orientación correcta |
+| Chrome Android físico | NO EJECUTADO; la matriz automatizada no equivale a un teléfono real |
 
 Se corrigió un foco diferido que podía devolver al campo después de tabular al
 rechazar un pegado; ahora el mensaje se anuncia sin quitar el foco de otro control.
@@ -22,6 +24,7 @@ Evidencia automatizada: frontend/e2e/accesibilidad.spec.ts y
 El PDF de máximos se renderizó y revisó visualmente: una página, valores íntegros,
 tildes/diéresis legibles, etiquetas completas y omisión «No indicado».
 
-Por indicación del usuario, la prueba NVDA se realizará al final, después del
-reinicio. T040 permanece sin marcar; se continúa el desarrollo de US2 sin declarar
-cerrado el checkpoint manual de accesibilidad ni inventar evidencia.
+Después de reiniciar, el usuario ejecutó la prueba y confirmó ambos grupos de
+escenarios manuales en Brave. No hay grabación de audio: los dos controladores
+nativos fallaron al iniciar por helper_unknown_error del sandbox. La fuente de
+esta evidencia NVDA es la confirmación explícita del usuario, separada de Playwright.

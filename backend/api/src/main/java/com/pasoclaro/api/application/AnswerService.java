@@ -33,7 +33,8 @@ public class AnswerService {
             if(before.revision()!=request.expectedRevision()) throw ApiException.conflict(before.revision());
             var result=templates.validator().validate(templates.template(),field,request.value());
             if(!result.valid()) throw new ApiException(422,"VALIDATION_ERROR","Revisa la respuesta indicada.",false,null,null,
-                    List.of(new ApiProblem.FieldError(field,"/value",result.code(),result.message())));
+                    List.of(new ApiProblem.FieldError(com.pasoclaro.common.form.FormField.IDS.contains(field)?field:null,
+                            "/value",result.code(),result.message())));
             if(before.usage().confirmedWrites()>=config.limits().maxConfirmedWritesPerSession()) throw ApiException.quota("SESSION");
             var answers=new LinkedHashMap<>(before.answers());
             var now=clock.instant();

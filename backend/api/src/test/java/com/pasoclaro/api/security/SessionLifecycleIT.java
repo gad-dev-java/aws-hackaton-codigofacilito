@@ -21,9 +21,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @SpringBootTest(properties="pasoclaro.enforce-rate-limit=false")
 @AutoConfigureMockMvc
+@org.springframework.test.context.ContextConfiguration(initializers=LocalTestDatabase.class)
 class SessionLifecycleIT {
     @Autowired SessionService sessions;
     @Autowired AnswerService answers;
+    @Autowired ExportService exports;
     @Autowired SessionLifecycleService lifecycle;
     @Autowired DynamoSessionRepository repository;
     @Autowired MockMvc mvc;
@@ -45,6 +47,7 @@ class SessionLifecycleIT {
         var created=sessions.create();UUID id=created.session().sessionId();
         answers.save(id,"nombreCompleto",new Save("Ana Demo",true,0L),UUID.randomUUID().toString());
         objects.put("exports/"+id+"/test.pdf","%PDF-test".getBytes(),"application/pdf");
+        objects.put("exports/"+id+"/test.pdf","%PDF-second-version".getBytes(),"application/pdf");
         doReturn(false).when(objects).deleteVersions(eq("exports/"+id+"/"),any(Instant.class));
         String route="/api/v1/sessions/"+id,token="Bearer "+created.accessToken();
         mvc.perform(delete(route).header("Authorization",token)).andExpect(status().isNoContent()).andExpect(content().string(""));
@@ -61,8 +64,41 @@ class SessionLifecycleIT {
         when(clock.instant()).thenReturn(start.plusSeconds(36));
         mvc.perform(delete(route).header("Authorization",token)).andExpect(status().isNoContent());
         assertThat(repository.raw(id).get("cleanupState").s()).isEqualTo("COMPLETE");
+        assertThat(objects.latest("exports/"+id+"/test.pdf")).isEmpty();
         assertThatThrownBy(()->repository.active(id)).isInstanceOfSatisfying(ApiException.class,e->assertThat(e.status()).isEqualTo(410));
         when(clock.instant()).thenReturn(start.plusSeconds(86400));
         mvc.perform(delete(route).header("Authorization",token)).andExpect(status().isGone());
+    }
+    @Test void revocationWinsOverAnExportAlreadyUploadedAndAConcurrentSave() throws Exception {
+        var id=sessions.create().session().sessionId();
+        String[][] fields={{"nombreCompleto","Ana Demo"},{"domicilio","Calle Demo 123"},{"distrito","sur"},
+                {"taller","manualidades"},{"turno","manana"}};
+        long revision=0;
+        for(var field:fields) answers.save(id,field[0],new Save(field[1],true,revision++),UUID.randomUUID().toString());
+        var uploaded=new java.util.concurrent.CountDownLatch(1);
+        var release=new java.util.concurrent.CountDownLatch(1);
+        doAnswer(invocation->{
+            var stored=invocation.callRealMethod();
+            if(((String)invocation.getArgument(0)).startsWith("exports/"+id+"/")) {
+                uploaded.countDown();
+                assertThat(release.await(10,java.util.concurrent.TimeUnit.SECONDS)).isTrue();
+            }
+            return stored;
+        }).when(objects).put(anyString(),any(byte[].class),anyString());
+        try(var pool=java.util.concurrent.Executors.newVirtualThreadPerTaskExecutor()) {
+            var export=pool.submit(()->{
+                try {exports.export(id,new ExportRequest(5L,true),UUID.randomUUID().toString());return 200;}
+                catch(ApiException e){return e.status();}
+            });
+            assertThat(uploaded.await(10,java.util.concurrent.TimeUnit.SECONDS)).isTrue();
+            var write=pool.submit(()->{
+                try {answers.save(id,"taller",new Save("lectura-escritura",true,5L),UUID.randomUUID().toString());return 200;}
+                catch(ApiException e){return e.status();}
+            });
+            lifecycle.delete(id);release.countDown();
+            assertThat(export.get(10,java.util.concurrent.TimeUnit.SECONDS)).isEqualTo(410);
+            assertThat(write.get(10,java.util.concurrent.TimeUnit.SECONDS)).isIn(200,410);
+            assertThat(repository.raw(id)).doesNotContainKeys("answers","export","guide");
+        } finally {release.countDown();}
     }
 }

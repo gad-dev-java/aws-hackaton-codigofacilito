@@ -1,0 +1,20 @@
+version: 1
+applications:
+  - appRoot: frontend
+    frontend:
+      phases:
+        preBuild:
+          commands:
+            - nvm install 24.14.0
+            - nvm use 24.14.0
+            - npm install --global npm@11.21.1
+            - npm ci
+            - node ../scripts/write-frontend-config.mjs
+        build:
+          commands:
+            - npm run build
+      artifacts:
+        baseDirectory: dist/pasoclaro/browser
+        files: ['**/*']
+      cache:
+        paths: [node_modules/**/*]

@@ -42,6 +42,16 @@ test('written journey, validation, edit, omission and authorized PDF', async({pa
   const stream=await download.createReadStream();
   const parts:Buffer[]=[];for await(const part of stream!)parts.push(part);
   expect(Buffer.concat(parts).subarray(0,5).toString()).toBe('%PDF-');
+  await page.getByRole('link',{name:'Revisar o corregir respuestas'}).click();
+  await page.getByRole('link',{name:'Editar Nombre de prueba',exact:true}).click();
+  await page.getByLabel('Nombre de prueba',{exact:true}).fill('François Demo');
+  await page.getByRole('button',{name:'Guardar y continuar'}).click();
+  await expect(page.locator('#editar-nombreCompleto')).toBeFocused();
+  await expect(page.getByRole('definition').first()).toHaveText('François Demo');
+  await page.getByLabel('Revisé las respuestas').check();
+  await page.getByRole('button',{name:'Generar mi PDF de prueba'}).click();
+  await expect(page).toHaveURL(/\/resultado$/);
+  await expect(page.getByText('versión 8',{exact:false})).toBeVisible();
   const stored=await page.evaluate(()=>({...localStorage}));
   const access=JSON.parse(stored['pasoclaro.access.v1']);
   expect(Object.keys(access).sort()).toEqual(['expiresAt','sessionId','token']);

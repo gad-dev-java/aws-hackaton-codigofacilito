@@ -34,7 +34,7 @@ la ejecución futura y sus comprobaciones, en [quickstart.md](quickstart.md).
 | Frontend | Standalone, zoneless, Reactive Forms tipados, signals/computed para estado y RxJS 7.8.2 para solicitudes; CDK 21.2.14 para foco/anuncios; tslib 2.9.1. Sin gestor adicional de estado. |
 | Storage | Tabla DynamoDB bajo demanda PK/SK sin GSI; S3 privado con versionado. Desarrollo: DynamoDB Local persistente y adaptador de archivos privados en disco. |
 | Testing | JUnit Jupiter, Mockito y AssertJ gestionados por Boot; starters test, webmvc-test y security-test; Vitest 4.1.12, jsdom 27.4.0, Playwright 1.66.0; NVDA manual. |
-| Target Platform | API Gateway HTTP API payload 2.0 → Lambda java21 x86_64; Angular SPA en Amplify Hosting. Región us-east-1. Chrome/Edge Windows y Chrome Android según la matriz compartida. |
+| Target Platform | API Gateway HTTP API payload 2.0 → Lambda java21 x86_64; Angular SPA en Amplify Hosting. Región us-east-2 por restricción de la cuenta comprobada al autenticar. Chrome/Edge Windows y Chrome Android según la matriz compartida. |
 | Project Type | Aplicación web: dos módulos Maven (common y api) y una SPA. |
 | Performance Goals | Metas de demo: GET/PATCH calientes p95 ≤2 s y exportación p95 ≤10 s. Medir ≥20 muestras por ruta; separar arranques fríos. No son resultados observados. |
 | Constraints | 24 h fijas desde creación; JSON ≤16 KiB; PDF ≤2 MiB; API 1024 MiB/25 s/concurrencia reservada 5; 50 escrituras y 10 generaciones por sesión. Datos ficticios y recursos privados. |

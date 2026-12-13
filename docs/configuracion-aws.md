@@ -1,17 +1,19 @@
 # PasoClaro: configuración objetivo de AWS
 
 Fecha: 2026-12-12. Valores definidos en [demo-config.yaml](../infra/demo-config.yaml).
-No se han desplegado recursos. Las comprobaciones locales encontraron AWS CLI y SAM
-instalados; los dos perfiles necesitan renovar su inicio de sesión. No se pudo
-verificar acceso efectivo a modelos, voces ni cuotas.
+No se han desplegado recursos. Se autenticó un perfil nuevo del proyecto y se
+comprobaron Lambda, Amplify, Budgets y CloudFormation. La cuenta permite servicios
+regionales únicamente en us-east-2 y tiene cuota Lambda compartida de 10.
+El usuario aprobó publicar la demo sin reserva exclusiva de concurrencia.
+Modelos y voz de 002/003 siguen sin verificarse.
 
 ## 1. Selección
 
 | Elemento | Configuración |
 |---|---|
-| Región del backend | us-east-1, explícita por proyecto; no cambia la configuración global de la CLI. |
+| Región del backend | us-east-2, región permitida de la cuenta. Se configura solo el perfil nuevo del proyecto. |
 | Entorno y stack | demo / pasoclaro-demo. |
-| API | API Gateway HTTP API y Lambda Java 21, x86_64, 1024 MiB, timeout 25 s, concurrencia reservada 5. |
+| API | HTTP API, Lambda Java 21 x86_64, 1024 MiB, timeout 25 s; cuota compartida de cuenta 10, sin reserva exclusiva. API limitada a 5 solicitudes/s, ráfaga 10. |
 | Worker | Lambda Java 21, x86_64, 1024 MiB, timeout 90 s, concurrencia reservada 2. |
 | Inicio y capacidad | Sin provisioned concurrency, SnapStart desactivado y sin VPC para la demo. |
 | Base de datos | DynamoDB pasoclaro-sessions, bajo demanda, PK/SK, TTL expiresAt y sin GSI. |
@@ -24,33 +26,35 @@ verificar acceso efectivo a modelos, voces ni cuotas.
 | Observabilidad | CloudWatch, namespace PasoClaro/Demo, logs durante 7 días. |
 | Presupuesto | Objetivo USD 10, alertas reales a 50%, 80% y 100%. |
 
-Nova Lite figura con Converse, disponibilidad en us-east-1 y modelo
+La investigación inicial de 002 comprobó disponibilidad publicada en us-east-1 de
 amazon.nova-lite-v1:0. No ofrece structured outputs nativos en la ficha consultada:
 se solicita JSON y se valida en el backend. La selección se adecua a seis
 explicaciones breves; no se necesita razonamiento complejo ni contexto amplio.
 [Ficha oficial](https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-amazon-nova-lite.html).
 
-Lupe está publicada para es-US en el motor neural, disponible en us-east-1.
+La investigación inicial de 003 comprobó Lupe es-US neural en us-east-1.
 [Voces y regiones](https://docs.aws.amazon.com/polly/latest/dg/neural-voices.html).
 La disponibilidad publicada no acredita los permisos de esta cuenta.
-No se cambia automáticamente a otro modelo, región o motor al fallar el acceso.
+Antes de implementar 002/003 se comprobarán modelos y voz en us-east-2; estas
+comprobaciones anteriores no acreditan acceso en la región permitida actual.
 
 ## 2. Infraestructura reproducible
 
-SAM será dueño de las dos funciones, HTTP API, tabla, bucket, permisos, eventos S3,
-logs y alarmas. Amplify publicará solamente el frontend; no crea otra base de datos,
-autenticación ni backend que duplique los recursos acordados.
+En 001 SAM administra una función, HTTP API, tabla, bucket, permisos, logs,
+presupuesto y hosting estático Amplify. No crea worker, eventos OCR ni servicios
+de IA/voz. Las funciones de las siguientes entregas no se anticipan.
 
 El perfil YAML es una definición de parámetros. SAM no lo carga automáticamente.
-La implementación añadirá el mapeo hacia template.yaml y parámetros de despliegue;
+La implementación incluye template.yaml y el script de parámetros privados;
 la comprobación de configuración debe detectar diferencias antes de desplegar.
 El [README de infraestructura](../infra/README.md) identifica ese mapeo.
 
-- Build Java: Maven Wrapper, Java release 21 y artefactos separados api/worker.
+- Build Java: Maven Wrapper, Java release 21; solo common/api en 001.
 - Build web: Node 24.14.0, npm 11.21.1 y npm ci con lockfile.
 - Angular se llamará pasoclaro; salida prevista dist/pasoclaro/browser.
-- Amplify conectará la rama main de [gad-dev-java/aws-hackaton-codigofacilito](https://github.com/gad-dev-java/aws-hackaton-codigofacilito)
-  y usará un buildspec versionado. URL Git:
+- La fuente de publicación es main/tag de [gad-dev-java/aws-hackaton-codigofacilito](https://github.com/gad-dev-java/aws-hackaton-codigofacilito).
+  En 001 Amplify recibe el artefacto CI de esa revisión por despliegue manual;
+  amplify.yml queda disponible para una futura conexión GitHub. URL Git:
   `https://github.com/gad-dev-java/aws-hackaton-codigofacilito.git`.
 - La reescritura SPA devolverá index.html para rutas de la aplicación y conservará assets.
 - Un archivo público de configuración contendrá solo API_BASE_URL, obtenido de Outputs
@@ -71,10 +75,14 @@ El [README de infraestructura](../infra/README.md) identifica ese mapeo.
 | BudgetEmail | Correo del responsable, suministrado al configurar alertas; no se versiona. |
 | API_BASE_URL | Output del stack SAM, seguido por /api/v1. Es público y no es una credencial. |
 
-El build puede preparar artefactos antes de conocer FrontendOrigin. Para publicar
-se crea primero el sitio Amplify sin suponer una URL y se pasa su origen real al
-stack, o se actualiza CORS antes de habilitar la demo. CORS no utiliza un comodín
-para simular que el sitio quedó correctamente autorizado.
+SAM deriva FrontendOrigin del DefaultDomain real de Amplify y la rama main, y lo
+comparte con HTTP API y Lambda sin dependencia circular. Tras crear el stack,
+config.js recibe API_BASE_URL de Outputs antes de subir el artefacto web.
+
+La reserva inicial de 5 no es compatible con la cuota actual: AWS exige mantener
+100 unidades sin reservar. El parámetro UseReservedConcurrency=false omite la
+propiedad, no establece una reserva de cero (que bloquearía la función).
+[Regla oficial](https://docs.aws.amazon.com/lambda/latest/dg/configuration-concurrency.html).
 
 ## 4. Permisos y servicios
 

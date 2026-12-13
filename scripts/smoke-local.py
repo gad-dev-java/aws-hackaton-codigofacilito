@@ -8,7 +8,9 @@ from pathlib import Path
 from urllib.parse import urlparse
 from urllib.request import url2pathname
 import yaml
-from jsonschema import Draft202012Validator, RefResolver, FormatChecker
+from jsonschema import Draft202012Validator, FormatChecker
+from referencing import Registry, Resource
+from referencing.jsonschema import DRAFT202012
 
 root=Path(__file__).resolve().parents[1]
 base=sys.argv[1] if len(sys.argv)>1 else "http://localhost:8080/api/v1"
@@ -18,9 +20,11 @@ feature=root/"specs/001-formulario-guiado/contracts/openapi.yaml"
 document=yaml.safe_load(feature.read_text(encoding="utf-8"))
 def load_file(uri):
     return yaml.safe_load(Path(url2pathname(urlparse(uri).path)).read_text(encoding="utf-8"))
-resolver=RefResolver(base_uri=feature.as_uri(),referrer=document,handlers={"file":load_file})
+registry=Registry(retrieve=lambda uri:Resource.from_contents(load_file(uri),default_specification=DRAFT202012))
+registry=registry.with_resource(feature.as_uri(),Resource.from_contents(document,default_specification=DRAFT202012))
 def validate(value,schema):
-    Draft202012Validator({"$ref":schema},resolver=resolver,format_checker=FormatChecker()).validate(value)
+    from urllib.parse import urljoin
+    Draft202012Validator({"$ref":urljoin(feature.as_uri(),schema)},registry=registry,format_checker=FormatChecker()).validate(value)
 checks=[]
 def request(method,path,payload=None,token=None,key=None,expected=200,binary=False):
     headers={"Content-Type":"application/json","Origin":"http://localhost:4200"}
@@ -34,7 +38,7 @@ def request(method,path,payload=None,token=None,key=None,expected=200,binary=Fal
     assert response.status==expected,(method,path,response.status,expected)
     assert response.headers.get("Cache-Control")=="no-store"
     assert response.headers.get("X-Request-Id")
-    checks.append({"method":method,"path":path.replace(session_id if "session_id" in globals() else "","") if False else path.split("/answers/")[0].split("/exports/")[0],"status":response.status})
+    checks.append({"method":method,"status":response.status})
     return (data if binary else json.loads(data or b"null")),response.headers
 
 created,_=request("POST","/sessions",{"templateId":"taller-demo","templateVersion":"v1","inputMode":"EXAMPLE"},expected=201)

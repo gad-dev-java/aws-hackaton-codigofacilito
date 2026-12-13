@@ -7,6 +7,9 @@ const base=path.join(root,'templates/taller-demo/v1');
 const files=['form.pdf','guide.json','text-rules.json','fonts/NotoSans-Regular.ttf','fonts/OFL.txt'];
 const schemaPath=path.join(base,'schema.json');
 const schema=JSON.parse(await readFile(schemaPath,'utf8'));
+for(const name of ['guide.json','text-rules.json','fonts/OFL.txt']) {
+  if((await readFile(path.join(base,name))).includes(13))throw new Error('El recurso debe usar LF antes de fijar hashes: '+name);
+}
 const hashes=Object.fromEntries(await Promise.all(files.map(async name =>
   [name,createHash('sha256').update(await readFile(path.join(base,name))).digest('hex')])));
 const rules=JSON.parse(await readFile(path.join(base,'text-rules.json'),'utf8'));

@@ -1,6 +1,6 @@
 # Feature Specification: Formulario guiado y exportación
 
-**Feature Branch**: Sin rama creada; directorio specs/001-formulario-guiado.
+**Feature Branch**: `feature/001-formulario-guiado`; directorio `specs/001-formulario-guiado`.
 
 **Created**: 2026-12-12
 

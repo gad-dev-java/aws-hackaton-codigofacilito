@@ -23,12 +23,30 @@ export class CredentialsStore {
       }));
     } catch { this.storageState.set(false); }
   }
-  save(access: SessionAccess): void {
+  refresh():void {
+    try {
+      const raw=localStorage.getItem(KEY);
+      if(raw) {
+        const value:unknown=JSON.parse(raw);
+        if(this.valid(value))this.state.set(Object.freeze({sessionId:value.sessionId,token:value.token,expiresAt:value.expiresAt}));
+      }
+    } catch {this.storageState.set(false);}
+  }
+  save(access: SessionAccess): boolean {
     if (!this.valid(access)) throw new Error('Acceso de sesión no válido');
+    try {
+      const raw=localStorage.getItem(KEY);
+      const stored:unknown=raw?JSON.parse(raw):null;
+      if(this.valid(stored) && stored.sessionId!==access.sessionId) {
+        this.state.set(Object.freeze({sessionId:stored.sessionId,token:stored.token,expiresAt:stored.expiresAt}));
+        return false;
+      }
+    } catch {this.storageState.set(false);}
     const value = Object.freeze({ sessionId: access.sessionId, token: access.token, expiresAt: access.expiresAt });
     this.state.set(value);
     try { localStorage.setItem(KEY, JSON.stringify(value)); this.storageState.set(true); }
     catch { this.storageState.set(false); }
+    return true;
   }
   clear(): void {
     const previous=this.state();

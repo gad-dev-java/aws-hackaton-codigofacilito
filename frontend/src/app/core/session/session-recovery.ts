@@ -38,8 +38,8 @@ export class SessionRecovery {
   }
   async remove():Promise<boolean> {
     const access=this.session.credentials.access();if(!access)return true;
-    if(this.session.busy())return false;
-    this.session.busy.set(true);this.deleteError.set(null);
+    if(!this.session.beginLifecycle())return false;
+    this.deleteError.set(null);
     try {
       await firstValueFrom(this.api.delete(access.sessionId));
       this.session.credentials.clear();this.session.reset();return true;
@@ -47,6 +47,6 @@ export class SessionRecovery {
       const problem=await problemFrom(error);
       if(this.terminal(problem)) {this.unavailable(problem);return true;}
       this.deleteError.set(problem);return false;
-    } finally {this.session.busy.set(false);}
+    } finally {this.session.endLifecycle();}
   }
 }

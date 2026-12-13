@@ -18,6 +18,7 @@ import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
 @SpringBootTest(properties="pasoclaro.enforce-rate-limit=false")
+@org.springframework.test.context.ContextConfiguration(initializers=LocalTestDatabase.class)
 class SessionTransactionsIT {
     @Autowired SessionService sessions;
     @Autowired AnswerService answers;

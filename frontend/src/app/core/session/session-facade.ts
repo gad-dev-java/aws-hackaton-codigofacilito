@@ -15,11 +15,16 @@ export class SessionFacade {
   readonly credentials=inject(CredentialsStore);
   private readonly current=signal<SessionSnapshot|null>(null);
   readonly snapshot=this.current.asReadonly();
-  readonly drafts=signal<Partial<Record<FieldId,string|null>>>({});
-  readonly pending=signal<Intent|null>(null);
-  readonly busy=signal(false);
-  readonly error=signal<BackendProblem|null>(null);
-  readonly retryAt=signal(0);
+  private readonly draftsState=signal<Partial<Record<FieldId,string|null>>>({});
+  readonly drafts=this.draftsState.asReadonly();
+  private readonly pendingState=signal<Intent|null>(null);
+  readonly pending=this.pendingState.asReadonly();
+  private readonly busyState=signal(false);
+  readonly busy=this.busyState.asReadonly();
+  private readonly errorState=signal<BackendProblem|null>(null);
+  readonly error=this.errorState.asReadonly();
+  private readonly retryAtState=signal(0);
+  readonly retryAt=this.retryAtState.asReadonly();
   readonly hasDrafts=computed(()=>Object.keys(this.drafts()).length>0);
   private generation=0;
   accept(snapshot:SessionSnapshot):void {
@@ -32,31 +37,44 @@ export class SessionFacade {
     this.current.set(snapshot);
   }
   setDraft(field:FieldId,value:string|null):void {
-    this.drafts.update(d=>({...d,[field]:value}));this.error.set(null);
+    this.draftsState.update(d=>({...d,[field]:value}));this.errorState.set(null);
   }
   discardDraft(field:FieldId):void {
-    this.drafts.update(d=>{const copy={...d};delete copy[field];return copy;});
+    this.draftsState.update(d=>{const copy={...d};delete copy[field];return copy;});
   }
-  discardAll():void {this.drafts.set({});}
+  discardAll():void {this.draftsState.set({});}
   value(field:FieldId):string|null {
     return Object.hasOwn(this.drafts(),field)?this.drafts()[field]??null:this.snapshot()?.answers[field]?.value??null;
   }
   async create():Promise<boolean> {
     if(this.busy() || this.pending() || this.credentials.access()) throw new Error('Ya existe un avance. Continúalo o confirma su borrado.');
-    this.busy.set(true);this.error.set(null);
+    this.busyState.set(true);this.errorState.set(null);
+    try {
+      return navigator.locks?await navigator.locks.request('pasoclaro-create-session',()=>this.createLocked()):await this.createLocked();
+    } catch(error) {this.errorState.set(await problemFrom(error));return false;}
+    finally {this.busyState.set(false);}
+  }
+  private async createLocked():Promise<boolean> {
+    this.credentials.refresh();
+    if(this.credentials.access()) {
+      this.errorState.set({status:409,code:'SESSION_EXISTS',detail:'Otra pestaña comenzó un avance. Puedes continuarlo sin reemplazar su acceso.',retryable:false});
+      return false;
+    }
     try {
       const response=await firstValueFrom(this.api.create());
       const created=response.body!;
-      this.credentials.save({sessionId:created.session.sessionId,token:created.accessToken,expiresAt:created.session.expiresAt});
+      if(!this.credentials.save({sessionId:created.session.sessionId,token:created.accessToken,expiresAt:created.session.expiresAt})) {
+        this.errorState.set({status:409,code:'SESSION_EXISTS',detail:'Encontramos otro avance en este navegador. Conservamos su acceso para que puedas retomarlo.',retryable:false});
+        return false;
+      }
       this.accept(created.session);this.generation++;return true;
-    } catch(error) {this.error.set(await problemFrom(error));return false;}
-    finally {this.busy.set(false);}
+    } catch(error) {this.errorState.set(await problemFrom(error));return false;}
   }
   async load():Promise<boolean> {
     const access=this.credentials.access();
     if(!access) return false;
     const generation=this.generation;
-    this.error.set(null);
+    this.errorState.set(null);
     try {
       const response=await firstValueFrom(this.api.get(access.sessionId));
       if(this.credentials.access()?.sessionId!==access.sessionId) return false;
@@ -64,7 +82,7 @@ export class SessionFacade {
       return true;
     } catch(error) {
       if(this.credentials.access()?.sessionId!==access.sessionId)return false;
-      this.error.set(await problemFrom(error));return false;
+      this.errorState.set(await problemFrom(error));return false;
     }
   }
   async save(field:FieldId):Promise<boolean> {
@@ -74,11 +92,11 @@ export class SessionFacade {
     const raw=this.value(field);
     const result=validate(snapshot.form.fields.find(f=>f.id===field)!,raw);
     if(!result.valid) {
-      this.error.set({status:422,code:'VALIDATION_ERROR',detail:result.message!,retryable:false,
+      this.errorState.set({status:422,code:'VALIDATION_ERROR',detail:result.message!,retryable:false,
         errors:[{fieldId:field,pointer:'/value',code:result.code!,message:result.message!}]});
       return false;
     }
-    this.pending.set({kind:'SAVE',key:crypto.randomUUID(),sessionId:snapshot.sessionId,field,
+    this.pendingState.set({kind:'SAVE',key:crypto.randomUUID(),sessionId:snapshot.sessionId,field,
       body:{value:raw,confirmed:true,expectedRevision:snapshot.revision}});
     return this.execute();
   }
@@ -86,7 +104,7 @@ export class SessionFacade {
     if(this.busy() || this.pending() || this.hasDrafts()) throw new Error('Guarda o descarta los cambios antes de generar el PDF.');
     const snapshot=this.snapshot();
     if(!snapshot?.progress.canExport) return false;
-    this.pending.set({kind:'EXPORT',key:crypto.randomUUID(),sessionId:snapshot.sessionId,revision:snapshot.revision});
+    this.pendingState.set({kind:'EXPORT',key:crypto.randomUUID(),sessionId:snapshot.sessionId,revision:snapshot.revision});
     return this.execute();
   }
   retryPending():Promise<boolean> {
@@ -95,7 +113,7 @@ export class SessionFacade {
   }
   private async execute():Promise<boolean> {
     const intent=this.pending();if(!intent)return false;
-    this.busy.set(true);this.error.set(null);this.generation++;
+    this.busyState.set(true);this.errorState.set(null);this.generation++;
     try {
       const response= intent.kind==='SAVE'
         ? await firstValueFrom(this.api.save(intent.sessionId,intent.field,intent.body,intent.key))
@@ -104,21 +122,24 @@ export class SessionFacade {
       if(intent.kind==='EXPORT' || response.headers.get('Idempotency-Replayed')==='true') {
         if(!await this.load()) return false;
       }
-      this.pending.set(null);
+      this.pendingState.set(null);
       return true;
     } catch(error) {
-      const problem=await problemFrom(error);this.error.set(problem);
+      const problem=await problemFrom(error);this.errorState.set(problem);
       const uncertain=problem.retryable || problem.status===0 || problem.status>=500;
       if(error instanceof HttpErrorResponse) {
         const wait=Number(error.headers.get('Retry-After'));
-        this.retryAt.set(Date.now()+Math.max(0,Number.isFinite(wait)?wait:0)*1000);
+        this.retryAtState.set(Date.now()+Math.max(0,Number.isFinite(wait)?wait:0)*1000);
       }
-      if(!uncertain) this.pending.set(null);
+      if(!uncertain) this.pendingState.set(null);
       if(problem.code==='REVISION_CONFLICT') {
-        await this.load();this.error.set(problem);
+        await this.load();this.errorState.set(problem);
       }
       return false;
-    } finally {this.busy.set(false);}
+    } finally {this.busyState.set(false);}
   }
-  reset():void {this.current.set(null);this.drafts.set({});this.pending.set(null);this.error.set(null);this.generation++;}
+  reset():void {this.current.set(null);this.draftsState.set({});this.pendingState.set(null);this.errorState.set(null);this.generation++;}
+  clearError():void {this.errorState.set(null);}
+  beginLifecycle():boolean {if(this.busy())return false;this.busyState.set(true);return true;}
+  endLifecycle():void {this.busyState.set(false);}
 }

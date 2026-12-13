@@ -29,7 +29,7 @@ Las pruebas de nube, accesibilidad y usuarios siguen pendientes.
 | OCR, IA y dieciséis documentos | NO EJECUTADO | Fixtures definidos, archivos pendientes. |
 | Polly/Transcribe reales | NO EJECUTADO | Pendiente de acceso e integración. |
 | PDF y descarga por API | PASÓ LOCAL | Seis campos, fuente embebida, máximos y descarga autenticada en dos motores. |
-| Navegadores, teclado y NVDA | PARCIAL | Chromium/WebKit y teclado automatizado pasan; NVDA y prueba manual pendientes. |
+| Navegadores, teclado y NVDA | PASÓ LOCAL en entornos registrados | Chromium/WebKit automatizados; usuario confirmó Brave/NVDA, teclado y zoom 200%. Teléfono físico no ejecutado. |
 | Tres voluntarios | NO EJECUTADO | Pendiente; no hay cifras de impacto observadas. |
 | URL, repositorio y video final | NO EJECUTADO | Pendiente de publicación. |
 
@@ -77,3 +77,17 @@ La API local excluye ServerlessAutoConfiguration; una prueba TCP comprueba que
 inicia Tomcat. El handler Lambda conserva su contenedor HTTP v2 separado.
 La evidencia de accesibilidad parcial está en 001-us1-accesibilidad.md.
 No hay aún evidencia NVDA ni publicación en AWS.
+
+## Cierre local antes de CI — 2026-12-12
+
+- Suite Playwright completa: 22/22 aprobados con los servidores activos. Incluye
+  nueva exportación, recuperación, dos pestañas, creación simultánea, almacenamiento
+  bloqueado, borrado y expiración simulada.
+- Vitest: 46/46 aprobados, incluidos interceptor por origen y GET antiguo.
+- Maven verify aprobado; ZIP de producción arrancado aisladamente con perfil lambda,
+  sin Tomcat ni clases de prueba; health 200. Manifiesto LF verificado en Java/Angular.
+- HTTP real: 14 solicitudes conformes a OpenAPI y descarga privada de 300146 bytes.
+- Confirmación manual del usuario: Brave con NVDA, seis campos, corrección, descarga,
+  recuperación y zoom nativo 200% sin controles ocultos ni anuncios repetidos.
+- CloudFormation/SAM preparado para us-east-2; reserva exclusiva omitida por la
+  cuota compartida de 10 aprobada. Publicación todavía pendiente en este registro.

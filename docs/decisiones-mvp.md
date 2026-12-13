@@ -13,7 +13,7 @@ aplicación, infraestructura y pruebas de integración todavía deben implementa
 | Pantallas | Flujo por preguntas, accesibilidad, revisión y recuperación: [diseño](diseno-pantallas.md). |
 | Contrato | Doce operaciones, token opaco, revisión e idempotencia: [OpenAPI](../contracts/openapi.yaml) y [guía](contrato-api.md). |
 | Estados y persistencia | Tabla única PK/SK, META con seis respuestas, versiones S3, leases y caducidad lógica: [modelo](modelo-datos-estados.md). |
-| AWS | us-east-1, Nova Lite v1, Polly Lupe neural y Transcribe es-US: [configuración](configuracion-aws.md). |
+| AWS | 001 en us-east-2, cuota Lambda compartida de 10 aprobada; servicios de 002/003 pendientes de comprobar en esa región: [configuración](configuracion-aws.md). |
 | OCR e IA | Reconocimiento de versión e instrucciones, confianza inicial 85 y salida JSON validada: [reglas](ocr-ia.md). |
 | Operación | USD 10 como objetivo, límites por sesión y acumulados, tiempos y recuperación: [operación](operacion-demo.md). |
 | Verificación y entrega | Matriz de pruebas, corpus, evidencia, evaluación con tres voluntarios y guion: [plan](verificacion-entrega.md). |

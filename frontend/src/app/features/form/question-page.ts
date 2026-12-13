@@ -89,7 +89,7 @@ export class QuestionPage {
     this.session.discardDraft(this.id());await this.go(this.leaveTarget()??'/revision');
   }
   async useSaved():Promise<void> {
-    this.session.discardDraft(this.id());this.session.error.set(null);
+    this.session.discardDraft(this.id());this.session.clearError();
     this.control.setValue(this.session.snapshot()?.answers[this.id()]?.value??null,{emitEvent:false});
     await this.afterSave();
   }

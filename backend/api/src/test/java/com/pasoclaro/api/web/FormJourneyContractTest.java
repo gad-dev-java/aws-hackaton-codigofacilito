@@ -13,6 +13,7 @@ import static org.assertj.core.api.Assertions.*;
 
 @SpringBootTest(properties = "pasoclaro.enforce-rate-limit=false")
 @AutoConfigureMockMvc
+@org.springframework.test.context.ContextConfiguration(initializers=com.pasoclaro.api.persistence.LocalTestDatabase.class)
 class FormJourneyContractTest {
     @Autowired MockMvc mvc;
     @Autowired JsonMapper json;
@@ -45,6 +46,11 @@ class FormJourneyContractTest {
         mvc.perform(patch(path + "/answers/distrito").header("Authorization",token).header("Idempotency-Key",UUID.randomUUID())
                 .contentType("application/json").content("{\"value\":\"otro\",\"confirmed\":true,\"expectedRevision\":5}"))
                 .andExpect(status().isUnprocessableContent());
+        mvc.perform(patch(path+"/answers/desconocido").header("Authorization",token).header("Idempotency-Key",UUID.randomUUID())
+                .contentType("application/json").content("{\"value\":\"prueba\",\"confirmed\":true,\"expectedRevision\":5}"))
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.errors[0].fieldId").value(org.hamcrest.Matchers.nullValue()))
+                .andExpect(jsonPath("$.errors[0].code").value("UNKNOWN_FIELD"));
         var exported = mvc.perform(post(path + "/export").header("Authorization",token).header("Idempotency-Key",UUID.randomUUID())
                 .contentType("application/json").content("{\"expectedRevision\":5,\"reviewConfirmed\":true}"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.revision").value(5)).andReturn();
@@ -53,6 +59,17 @@ class FormJourneyContractTest {
                 .andExpect(status().isOk()).andExpect(content().contentType("application/pdf"))
                 .andExpect(header().string("Cache-Control","no-store")).andReturn().getResponse().getContentAsByteArray();
         assertThat(new String(pdf,0,5,java.nio.charset.StandardCharsets.US_ASCII)).isEqualTo("%PDF-");
+        mvc.perform(patch(path+"/answers/nombreCompleto").header("Authorization",token).header("Idempotency-Key",UUID.randomUUID())
+                .contentType("application/json").content("{\"value\":\"François Demo\",\"confirmed\":true,\"expectedRevision\":5}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.export.status").value("OUTDATED"));
+        mvc.perform(get("/api/v1"+resource.get("downloadPath")).header("Authorization",token))
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("EXPORT_OUTDATED"));
+        mvc.perform(get("/api/v1"+resource.get("downloadPath"))
+                .header("Authorization","Bearer "+new com.pasoclaro.api.security.SessionTokenService().issue().token()))
+                .andExpect(status().isNotFound());
+        mvc.perform(post(path+"/export").header("Authorization",token).header("Idempotency-Key",UUID.randomUUID())
+                .contentType("application/json").content("{\"expectedRevision\":6,\"reviewConfirmed\":true}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.revision").value(6));
         mvc.perform(post("/api/v1/sessions").contentType("application/json").content("{\"inputMode\":\"UPLOAD\"}"))
                 .andExpect(status().isUnprocessableContent());
         mvc.perform(post("/api/v1/sessions").contentType("application/json")
