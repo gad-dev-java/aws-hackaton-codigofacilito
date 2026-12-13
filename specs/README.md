@@ -5,7 +5,7 @@ globales y la matriz de los requisitos originales. Cada carpeta define una entre
 
 | Funcionalidad | Estado | Revisión documental | Dependencias |
 |---|---|---|---|
-| [001 Formulario guiado](001-formulario-guiado/spec.md) | [Plan](001-formulario-guiado/plan.md) y [tareas](001-formulario-guiado/tasks.md) definidos; análisis pendiente | [Checklist](001-formulario-guiado/checklists/requirements.md) | Ninguna previa. |
+| [001 Formulario guiado](001-formulario-guiado/spec.md) | Implementada y verificada en AWS: [evidencia](../docs/verificacion/001-publicacion.md); 60 tareas completadas | [Checklist](001-formulario-guiado/checklists/requirements.md) | Ninguna previa. |
 | [002 Captura y explicaciones](002-captura-explicaciones/spec.md) | Lista para planificar | [Checklist](002-captura-explicaciones/checklists/requirements.md) | 001. |
 | [003 Interacción por voz](003-interaccion-voz/spec.md) | Lista para planificar | [Checklist](003-interaccion-voz/checklists/requirements.md) | 001; integración con 002 en la demo final. |
 
@@ -17,8 +17,8 @@ El flujo por funcionalidad es especificar, aclarar cuando corresponda, planifica
 generar tareas, analizar, implementar y comprobar convergencia. Los checklists actuales
 evalúan los documentos; no representan pruebas ejecutadas de la aplicación.
 
-El plan, los artefactos de diseño y `tasks.md` de 001 están definidos; sigue analizar
-su coherencia con `speckit-analyze` antes de implementar.
+001 completó plan, tareas, análisis corregido e implementación; la evidencia
+se mantiene en el registro de publicación. La siguiente comprobación SDD es converge.
 Los planes de 002/003 y las tareas de cada entrega se generarán durante sus etapas.
 Las decisiones comunes permanecen en la [constitución](../.specify/memory/constitution.md),
 la [arquitectura](../ARQUITECTURA.md) y las [dependencias](../DEPENDENCIAS.md).
