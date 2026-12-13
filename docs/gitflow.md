@@ -73,3 +73,15 @@ con checks aprobados. La publicación documental se identifica como **v0.1.5** y
 utiliza release/0.1.5 para integrar en main y reintegrar en develop. AWS conserva
 la aplicación verificada **v0.1.4** y su SHA; no se despliega de nuevo por este cierre.
 Las etiquetas previas no se han movido ni reemplazado.
+
+## Correcciones T068–T071 — 2026-12-13
+
+PR #17 integra la corrección en develop; release/0.1.6 se integra mediante PR #18
+a main y PR #19 a develop, con checks aprobados y commits de merge. Tag v0.1.6:
+`336bf06ea133f3cdd75f52db977a8b2cc38d1ef6`. Su artefacto CI se publicó y verificó en AWS.
+La evidencia posterior se incorpora desde feature/001-evidencia-convergencia-final
+siguiendo el mismo flujo documental de PR/release, sin mover etiquetas anteriores.
+
+El PR #20 de evidencia quedó integrado en develop. La publicación documental
+utiliza release/0.1.7 y la etiqueta v0.1.7; AWS conserva v0.1.6 y su SHA,
+sin un nuevo despliegue por este cierre documental.
