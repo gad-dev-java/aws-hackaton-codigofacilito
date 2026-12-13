@@ -173,6 +173,13 @@ repackagea con classifier `local`; `lambda` genera ZIP mediante assembly/depende
 SAM referencia ese ZIP preconstruido en CodeUri y usa Metadata SkipBuild para
 evitar reconstruirlo como un JAR Boot anidado. El build Maven precede a SAM.
 
+La convergencia T064/T066 fija la publicación de plantillas desde ese mismo artefacto:
+los seis recursos Java/Angular deben coincidir y se extraen del ZIP verificado.
+S3 usa `templates/taller-demo/v1/bundles/<sha256-schema>/`, sin reemplazar los objetos
+anteriores. La huella interna de PDF identifica exportaciones vigentes; las anteriores
+se regeneran conservando respuestas y revisión. Los reintentos pendientes incluyen
+esa huella en el identificador determinista y mantienen la reserva de cuota original.
+
 En AWS solo se habilitan las seis operaciones 001; se rechaza inputMode=UPLOAD.
 Actuator expone únicamente salud sin detalles y Swagger se habilita en local.
 El rol de Lambda recibe permisos mínimos de tabla y prefijos S3; no usa VPC,
