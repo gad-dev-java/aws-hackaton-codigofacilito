@@ -1,6 +1,6 @@
 # PasoClaro: registro de resultados
 
-Estado al 2026-12-13: **001 IMPLEMENTADA Y VERIFICADA EN AWS (v0.1.4), 67/67 tareas**.
+Estado al 2026-12-13: **001 IMPLEMENTADA Y VERIFICADA EN AWS (v0.1.6), 71/71 tareas**.
 La validación manual local de Brave/NVDA fue confirmada por el usuario.
 OCR/IA, voz y la evaluación con voluntarios siguen pendientes para 002/003.
 [Evidencia pública y métricas](001-publicacion.md).
@@ -118,3 +118,11 @@ PDF 843 ms; las tres metas se cumplen. Reutilización/replay y arranque frío se
 registran aparte. Sesiones de prueba revocadas. [Muestras](001-rendimiento.json) y
 [evidencia completa](001-publicacion.md). Se conserva la prueba manual NVDA previa;
 no se presenta como una nueva ejecución manual.
+
+## T068–T071 — 2026-12-13
+
+Las cuatro correcciones se verificaron en v0.1.6: 67 pruebas Angular, 28 recorridos,
+30 comprobaciones públicas y 25 controles AWS aprobados. Máximos latinos de 80/140
+grafemas descargados íntegros a ≥12 pt; sesión anterior migrada y nueve objetos
+S3 conservados. Las tres metas de rendimiento se cumplen; muestras y evidencia en
+[publicación](001-publicacion.md). No se afirma una nueva prueba manual NVDA.

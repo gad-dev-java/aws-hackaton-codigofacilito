@@ -20,7 +20,7 @@ aprobados. Los seis recursos Java/Angular y el ZIP Lambda superan sus verificado
 Las seis pruebas del inspector de artefactos y las cuatro del medidor también pasan.
 Un artefacto local con revisión centinela se verificó y extrajo sin leer la plantilla
 del checkout; no se utiliza para desplegar. La publicación usará exclusivamente el
-artefacto CI del commit etiquetado. Los resultados AWS y sus muestras están registrados en [001-publicacion.md](001-publicacion.md) y [001-rendimiento.json](001-rendimiento.json).
+artefacto CI del commit etiquetado. Los resultados AWS y sus muestras están registrados en [001-publicacion.md](001-publicacion-v0.1.4.md) y [001-rendimiento.json](001-rendimiento-v0.1.4.json).
 
 ## Recursos inmutables y sesiones anteriores
 

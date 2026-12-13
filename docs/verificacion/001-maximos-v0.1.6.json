@@ -1,0 +1,19 @@
+{
+  "result": "PASS",
+  "observedAt": "2026-12-13T19:16:52.684Z",
+  "cleanupSucceeded": true,
+  "sourceRevision": "336bf06ea133f3cdd75f52db977a8b2cc38d1ef6",
+  "apiBaseUrl": "https://sa5v9zijua.execute-api.us-east-2.amazonaws.com/api/v1",
+  "pdfBytes": 301031,
+  "pdfSha256": "9f7eedc27c976677397bf0a613fe38e5c80562be8c1832def124935e923344b4",
+  "nameGraphemes": 80,
+  "addressGraphemes": 140,
+  "confirmedFields": 5,
+  "answerRevision": 5,
+  "pdfInspection": {
+    "pages": 1,
+    "fields": 6,
+    "minimumRenderedFontSizePt": 12.0,
+    "matchesConfirmedValues": true
+  }
+}
