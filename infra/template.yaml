@@ -227,7 +227,6 @@ Resources:
         BudgetType: COST
         TimeUnit: MONTHLY
         BudgetLimit: {Amount: 10, Unit: USD}
-        CostFilters: {TagKeyValue: ['user:Project$PasoClaro']}
       NotificationsWithSubscribers:
         - Notification: {ComparisonOperator: GREATER_THAN, NotificationType: ACTUAL, Threshold: 50, ThresholdType: PERCENTAGE}
           Subscribers: [{SubscriptionType: EMAIL, Address: !Ref BudgetEmail}]

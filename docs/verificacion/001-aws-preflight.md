@@ -13,7 +13,7 @@ Identidad/correo quedan en .local, fuera del repositorio.
 | Budgets | DescribeBudgets autorizado; sin presupuestos previos |
 | SAM | validate --lint aprobado |
 | Parámetros | Correo privado, SHA de artefactos, región y modo de concurrencia resueltos |
-| Presupuesto | Definido en SAM: USD 10, Project=PasoClaro y avisos 50/80/100; creación efectiva se comprueba al desplegar |
+| Presupuesto | Definido en SAM: USD 10 sobre la cuenta y avisos 50/80/100; creación efectiva se comprueba al desplegar |
 | Servicios futuros | No se crean worker, Textract, Bedrock, Polly ni Transcribe |
 
 La cuota no permite reservar las 5 previstas, porque AWS exige dejar 100 unidades
@@ -22,3 +22,7 @@ sin reservar. El usuario aprobó el cambio de operación de la demo.
 
 Los permisos de creación y la configuración efectiva se verifican al desplegar;
 las consultas anteriores no se presentan como prueba de creación exitosa.
+
+ListCostAllocationTags devolvió AccessDeniedException por tratarse de una cuenta
+vinculada. El presupuesto evita un filtro Project cuya activación no puede
+comprobarse desde este perfil; los recursos mantienen su etiqueta de proyecto.

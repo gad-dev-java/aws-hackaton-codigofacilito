@@ -87,7 +87,8 @@ Gitflow: feature → develop → release → main y etiqueta; sin forzar histori
 Detalle: [docs/gitflow.md](docs/gitflow.md).
 
 infra/template.yaml define HTTP API v2, Lambda, DynamoDB, S3 privado/versionado,
-Amplify Hosting, logs de siete días y presupuesto mensual de USD 10 con alertas.
+Amplify Hosting, logs de siete días y presupuesto mensual de USD 10 sobre el coste
+total de la cuenta, con alertas.
 La región permitida es us-east-2. El usuario aprobó la cuota compartida Lambda de 10,
 sin reserva exclusiva; HTTP API limita 5 solicitudes/s.
 
