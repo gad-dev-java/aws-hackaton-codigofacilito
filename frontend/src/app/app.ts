@@ -24,6 +24,10 @@ export class App {
       }
     });
   }
+  skipToContent(event: Event): void {
+    event.preventDefault();
+    this.document.getElementById('contenido')?.focus();
+  }
   toggleText() {
     this.textSize.update(value=>value===24?20:value+2);
     this.document.documentElement.style.setProperty('--text-size',this.textSize()+'px');
