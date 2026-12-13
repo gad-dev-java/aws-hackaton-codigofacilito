@@ -1,0 +1,133 @@
+{
+  "result": "PASS",
+  "observedAt": "2026-12-13T15:05:03.661Z",
+  "sessionsCreated": 3,
+  "cleanupSucceeded": true,
+  "firstObservedHealthMilliseconds": 368,
+  "generationCounts": [
+    1,
+    10,
+    10
+  ],
+  "latencies": {
+    "get": {
+      "samplesMilliseconds": [
+        139,
+        135,
+        144,
+        130,
+        133,
+        134,
+        131,
+        130,
+        127,
+        132,
+        127,
+        141,
+        130,
+        129,
+        135,
+        127,
+        141,
+        131,
+        125,
+        132
+      ],
+      "count": 20,
+      "p95Milliseconds": 141,
+      "meanMilliseconds": 133,
+      "goalMilliseconds": 2000,
+      "goalMet": true
+    },
+    "patch": {
+      "samplesMilliseconds": [
+        179,
+        194,
+        176,
+        183,
+        182,
+        171,
+        164,
+        160,
+        174,
+        173,
+        182,
+        195,
+        164,
+        162,
+        166,
+        185,
+        180,
+        163,
+        160,
+        162
+      ],
+      "count": 20,
+      "p95Milliseconds": 194,
+      "meanMilliseconds": 174,
+      "goalMilliseconds": 2000,
+      "goalMet": true
+    },
+    "exportGeneration": {
+      "samplesMilliseconds": [
+        658,
+        611,
+        634,
+        570,
+        843,
+        552,
+        576,
+        582,
+        563,
+        565,
+        572,
+        535,
+        543,
+        564,
+        543,
+        498,
+        568,
+        866,
+        566,
+        554
+      ],
+      "count": 20,
+      "p95Milliseconds": 843,
+      "meanMilliseconds": 598,
+      "goalMilliseconds": 10000,
+      "goalMet": true
+    },
+    "exportReuse": {
+      "samplesMilliseconds": [
+        206,
+        159
+      ],
+      "count": 2,
+      "p95Milliseconds": 206,
+      "meanMilliseconds": 183,
+      "goalMilliseconds": null,
+      "goalMet": null
+    },
+    "exportReplay": {
+      "samplesMilliseconds": [
+        150,
+        139
+      ],
+      "count": 2,
+      "p95Milliseconds": 150,
+      "meanMilliseconds": 145,
+      "goalMilliseconds": null,
+      "goalMet": null
+    }
+  },
+  "apiBaseUrl": "https://sa5v9zijua.execute-api.us-east-2.amazonaws.com/api/v1",
+  "sourceRevision": "f8b34c64e883d5b4d8ad73e11363235470c51a46",
+  "requestStartGapMilliseconds": 350,
+  "environment": {
+    "client": "Windows; HTTPS público",
+    "awsRegion": "us-east-2",
+    "lambdaRuntime": "java21",
+    "lambdaMemoryMiB": 1024,
+    "p95Method": "nearest rank: ceil(0.95 * n)"
+  }
+}

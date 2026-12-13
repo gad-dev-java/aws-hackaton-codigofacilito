@@ -9,10 +9,10 @@ fuera del incremento.
 | T061 | 422 por campo: mensaje asociado al control, aria-invalid, foco y corrección sin perder borrador. Regresión de pregunta y recorrido Chromium/WebKit. |
 | T062 | Jakarta Validation retirado de common; Bean Validation permanece en los requests de api. Compilación y fixtures de common aprobados. |
 | T063 | Validación canónica antes de reservar, generar o reutilizar PDF; rechaza valores/etiquetas inconsistentes sin consumir cuota. Pruebas con DynamoDB Local y replay/CAS. |
-| T064 | PDF en blanco/rellenado con identificación visible y metadatos de plantilla separados de la revisión. Una página, fuente embebida y valores máximos revisados. Sesión antigua regenerada en prueba de integración sin perder respuestas ni revisión. Publicación AWS pendiente. |
+| T064 | PDF en blanco/rellenado con identificación visible y metadatos de plantilla separados de la revisión. Una página, fuente embebida y valores máximos revisados. Sesión antigua regenerada en prueba de integración sin perder respuestas ni revisión. Migración AWS v0.1.2 → v0.1.4 aprobada sin pérdida de respuestas/revisión; tres recursos legacy sin cambios. |
 | T065 | Descarga terminal: limpia solo el acceso afectado y lleva a avance no disponible. Mantiene estado ante red, 429/503, PDF inexistente/antiguo y respuestas tardías de otra sesión. |
 | T066 | Verificación de SHA, una sola versión de common, igualdad de recursos Java/Angular y extracción desde el artefacto. Seis pruebas incluyen checkout ajeno, adulteración y formato histórico. |
-| T067 | Medidor preparado con 20 GET/PATCH/generaciones, reutilización/replay separados, tres sesiones y revocación. Cuatro pruebas del medidor aprobadas; ejecución AWS pendiente. |
+| T067 | Medidor preparado con 20 GET/PATCH/generaciones, reutilización/replay separados, tres sesiones y revocación. Cuatro pruebas del medidor aprobadas; ejecución AWS aprobada con 20 muestras por operación. |
 
 Verificación local del 2026-12-13 (America/Lima): Maven verify, compilación Lambda,
 62 pruebas Angular y build de producción aprobados; 26 recorridos Chromium/WebKit
@@ -20,7 +20,7 @@ aprobados. Los seis recursos Java/Angular y el ZIP Lambda superan sus verificado
 Las seis pruebas del inspector de artefactos y las cuatro del medidor también pasan.
 Un artefacto local con revisión centinela se verificó y extrajo sin leer la plantilla
 del checkout; no se utiliza para desplegar. La publicación usará exclusivamente el
-artefacto CI del commit etiquetado. Los resultados AWS se añadirán tras ejecutarlos.
+artefacto CI del commit etiquetado. Los resultados AWS y sus muestras están registrados en [001-publicacion.md](001-publicacion.md) y [001-rendimiento.json](001-rendimiento.json).
 
 ## Recursos inmutables y sesiones anteriores
 
@@ -64,3 +64,20 @@ El medidor utiliza datos ficticios, limita el inicio de solicitudes a intervalos
 calentar. Las reutilizaciones y replays no cuentan como generación. Revoca las
 sesiones al terminar y no reinicia CONTROL#DEMO. Los tokens y resultados detallados
 se conservan solo en .local, excluido de Git.
+
+## Cierre observado — 2026-12-13
+
+Las tareas T001–T067 están comprobadas. v0.1.4 está desplegada desde el artefacto CI
+del tag: 30 comprobaciones públicas y 25 controles AWS aprobados. La migración de
+una sesión creada en v0.1.2 conserva sus cinco respuestas y revisión 5; el PDF viejo
+devuelve 409 y el nuevo presenta seis campos y la identificación visible.
+
+Se revisaron los renders del PDF migrado y del recorrido público, además del PDF
+de máximos local. No se repitió la prueba manual NVDA: se conserva la confirmación
+previa del usuario en Brave; las regresiones nuevas se cubren con pruebas de
+componentes y recorridos Chromium/WebKit.
+
+El medidor obtuvo p95 GET 141 ms, PATCH 194 ms y generación 843 ms, con 20 muestras
+calientes por operación y cumplimiento de las tres metas. Reutilización y replay
+se registran aparte; las tres sesiones se revocaron. Este cierre de implementación
+no sustituye una nueva evaluación con `speckit-converge`.

@@ -8,8 +8,8 @@ La entrega **001** incluye el recorrido escrito de inscripción simulada a talle
 municipales de Villa Ejemplo. Usa únicamente nombres y domicilios inventados.
 OCR/IA corresponden a 002 y voz a 003; todavía no están implementados.
 
-[Abrir PasoClaro](https://main.d2kvf14s4pkxpo.amplifyapp.com) · versión desplegada **v0.1.2**, región us-east-2.
-El recorrido escrito de 001 está publicado y verificado; [evidencia](docs/verificacion/001-publicacion.md).
+[Abrir PasoClaro](https://main.d2kvf14s4pkxpo.amplifyapp.com) · versión desplegada **v0.1.4**, región us-east-2.
+El recorrido escrito de 001 está publicado y verificado; 67 tareas comprobadas. [Evidencia de publicación y rendimiento](docs/verificacion/001-publicacion.md).
 
 ## Ejecutar localmente
 
