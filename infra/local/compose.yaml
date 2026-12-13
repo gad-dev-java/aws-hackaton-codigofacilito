@@ -1,0 +1,22 @@
+services:
+  volume-init:
+    image: amazon/dynamodb-local@sha256:6ada631ec7aa5fc83446855eb17233e3dad184fec47477e8140c6c569cfe0c86
+    user: "0:0"
+    entrypoint: ["/bin/sh", "-c", "mkdir -p /data && chown 1000:1000 /data"]
+    volumes:
+      - dynamodb-data:/data
+    restart: "no"
+  dynamodb:
+    image: amazon/dynamodb-local@sha256:6ada631ec7aa5fc83446855eb17233e3dad184fec47477e8140c6c569cfe0c86
+    command: ["-jar", "DynamoDBLocal.jar", "-sharedDb", "-dbPath", "./data"]
+    working_dir: /home/dynamodblocal
+    depends_on:
+      volume-init:
+        condition: service_completed_successfully
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - dynamodb-data:/home/dynamodblocal/data
+    restart: unless-stopped
+volumes:
+  dynamodb-data:

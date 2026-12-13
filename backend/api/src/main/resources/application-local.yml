@@ -1,0 +1,17 @@
+server:
+  address: localhost
+spring:
+  autoconfigure:
+    exclude:
+      - org.springframework.boot.security.autoconfigure.UserDetailsServiceAutoConfiguration
+      - org.springframework.cloud.function.serverless.web.ServerlessAutoConfiguration
+pasoclaro:
+  dynamodb-endpoint: ${PASOCLARO_DYNAMODB_ENDPOINT:http://127.0.0.1:8000}
+  table-name: pasoclaro-sessions
+  object-root: ${PASOCLARO_OBJECT_ROOT:}
+  frontend-origin: http://localhost:4200
+springdoc:
+  api-docs:
+    enabled: true
+  swagger-ui:
+    enabled: true

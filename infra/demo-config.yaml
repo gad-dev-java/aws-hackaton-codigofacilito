@@ -1,22 +1,24 @@
 schemaVersion: 1
 profile: demo
 project: PasoClaro
-status: DEFINED_NOT_DEPLOYED
+status: PREPARED_NOT_DEPLOYED
 aws:
-  region: us-east-1
+  region: us-east-2
   stackName: pasoclaro-demo
   stage: demo
   resourceTags:
     Project: PasoClaro
     Environment: demo
-  accountAccessVerified: false
+  accountAccessVerified: true
 compute:
   runtime: java21
   architecture: x86_64
   api:
     memoryMiB: 1024
     timeoutSeconds: 25
-    reservedConcurrency: 5
+    reservedConcurrency: null
+    concurrencyMode: ACCOUNT_SHARED
+    verifiedAccountConcurrencyLimit: 10
   documentProcessor:
     memoryMiB: 1024
     timeoutSeconds: 90
@@ -150,9 +152,13 @@ deploymentInputs:
     GitHubRepository: https://github.com/gad-dev-java/aws-hackaton-codigofacilito.git
   required:
     - AwsProfile
-    - FrontendOrigin
+    - Region
+    - UseReservedConcurrency
     - GitHubRepository
     - BudgetEmail
+  derivedFromStack:
+    - FrontendOrigin
+    - API_BASE_URL
   frontendPublicVariables:
     - API_BASE_URL
   secretValuesCommitted: false

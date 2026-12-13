@@ -1,0 +1,24 @@
+spring:
+  application:
+    name: pasoclaro
+  profiles:
+    default: local
+  config:
+    import: classpath:demo-config.yaml
+  autoconfigure:
+    exclude: org.springframework.boot.security.autoconfigure.UserDetailsServiceAutoConfiguration
+server:
+  port: 8080
+  error:
+    include-message: never
+    include-stacktrace: never
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+pasoclaro:
+  enforce-rate-limit: true

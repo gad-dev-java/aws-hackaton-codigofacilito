@@ -1,0 +1,183 @@
+{
+  "templateId": "taller-demo",
+  "templateVersion": "v1",
+  "title": "Inscripción de prueba a talleres municipales de Villa Ejemplo",
+  "language": "es",
+  "pageCount": 1,
+  "demoNotice": "Demostración con datos ficticios. Utiliza un nombre y una dirección inventados. Este documento sirve para probar PasoClaro; la inscripción y los talleres son simulados",
+  "fields": [
+    {
+      "id": "nombreCompleto",
+      "order": 1,
+      "label": "Nombre de prueba",
+      "question": "¿Qué nombre usaremos en esta prueba?",
+      "required": true,
+      "kind": "TEXT",
+      "example": "Ana Pérez Demo",
+      "instruction": {
+        "id": "instruccion-nombreCompleto",
+        "text": "Consigne el nombre ficticio de la persona participante.",
+        "pageNumber": 1
+      },
+      "options": [],
+      "textValidation": {
+        "minGraphemes": 2,
+        "maxGraphemes": 80,
+        "characterSet": "PERSON_NAME",
+        "normalization": "NFC_TRIM_COLLAPSE_SPACES"
+      }
+    },
+    {
+      "id": "domicilio",
+      "order": 2,
+      "label": "Domicilio ficticio",
+      "question": "¿Qué dirección de prueba quieres indicar?",
+      "required": true,
+      "kind": "TEXT",
+      "example": "Calle Ejemplo 123",
+      "instruction": {
+        "id": "instruccion-domicilio",
+        "text": "Indique un domicilio ficticio de referencia; se admite una dirección sin numeración.",
+        "pageNumber": 1
+      },
+      "options": [],
+      "textValidation": {
+        "minGraphemes": 5,
+        "maxGraphemes": 140,
+        "characterSet": "POSTAL_ADDRESS",
+        "normalization": "NFC_TRIM_COLLAPSE_SPACES"
+      }
+    },
+    {
+      "id": "distrito",
+      "order": 3,
+      "label": "Distrito de prueba",
+      "question": "¿Qué distrito de prueba eliges?",
+      "required": true,
+      "kind": "SINGLE_CHOICE",
+      "example": "Centro",
+      "instruction": {
+        "id": "instruccion-distrito",
+        "text": "Seleccione un único distrito del catálogo de prueba: Norte, Centro o Sur.",
+        "pageNumber": 1
+      },
+      "options": [
+        {
+          "value": "norte",
+          "label": "Norte"
+        },
+        {
+          "value": "centro",
+          "label": "Centro"
+        },
+        {
+          "value": "sur",
+          "label": "Sur"
+        }
+      ],
+      "textValidation": null
+    },
+    {
+      "id": "taller",
+      "order": 4,
+      "label": "Taller",
+      "question": "¿En qué taller quieres participar?",
+      "required": true,
+      "kind": "SINGLE_CHOICE",
+      "example": "Alfabetización digital",
+      "instruction": {
+        "id": "instruccion-taller",
+        "text": "Seleccione un único taller: Alfabetización digital, Lectura y escritura o Manualidades.",
+        "pageNumber": 1
+      },
+      "options": [
+        {
+          "value": "alfabetizacion-digital",
+          "label": "Alfabetización digital"
+        },
+        {
+          "value": "lectura-escritura",
+          "label": "Lectura y escritura"
+        },
+        {
+          "value": "manualidades",
+          "label": "Manualidades"
+        }
+      ],
+      "textValidation": null
+    },
+    {
+      "id": "turno",
+      "order": 5,
+      "label": "Turno",
+      "question": "¿Qué turno prefieres?",
+      "required": true,
+      "kind": "SINGLE_CHOICE",
+      "example": "Mañana (09:00–11:00)",
+      "instruction": {
+        "id": "instruccion-turno",
+        "text": "Seleccione un único turno: Mañana (09:00–11:00) o Tarde (15:00–17:00). Ambos están disponibles para todos los talleres.",
+        "pageNumber": 1
+      },
+      "options": [
+        {
+          "value": "manana",
+          "label": "Mañana (09:00–11:00)"
+        },
+        {
+          "value": "tarde",
+          "label": "Tarde (15:00–17:00)"
+        }
+      ],
+      "textValidation": null
+    },
+    {
+      "id": "apoyoPreferido",
+      "order": 6,
+      "label": "Apoyo preferido para el taller (opcional)",
+      "question": "¿Quieres indicar algún apoyo para el taller?",
+      "required": false,
+      "kind": "SINGLE_CHOICE",
+      "example": "Material con texto ampliado",
+      "instruction": {
+        "id": "instruccion-apoyoPreferido",
+        "text": "Indique, de manera opcional, un único apoyo preferido: Material con texto ampliado, Instrucciones leídas en voz alta, Acompañamiento paso a paso o No solicito apoyo. Puede dejar este campo sin responder.",
+        "pageNumber": 1
+      },
+      "options": [
+        {
+          "value": "texto-ampliado",
+          "label": "Material con texto ampliado"
+        },
+        {
+          "value": "lectura-en-voz-alta",
+          "label": "Instrucciones leídas en voz alta"
+        },
+        {
+          "value": "guia-paso-a-paso",
+          "label": "Acompañamiento paso a paso"
+        },
+        {
+          "value": "sin-apoyo",
+          "label": "No solicito apoyo"
+        }
+      ],
+      "textValidation": null
+    }
+  ],
+  "pdfFieldMap": {
+    "nombreCompleto": "nombreCompleto",
+    "domicilio": "domicilio",
+    "distrito": "distrito",
+    "taller": "taller",
+    "turno": "turno",
+    "apoyoPreferido": "apoyoPreferido"
+  },
+  "assetHashes": {
+    "form.pdf": "a3dc3cdb3bd399f56a75e2550e926799ecca37d831d02e547c86c614c5cd69e9",
+    "guide.json": "0b94e17bc16db2cbcffe670c437a674aaab9e0c781aeecc122eb1154842d3b5d",
+    "text-rules.json": "68052ad3ac463e77c31ea014aac1f22ddcbede2a150c5fd044f9204788e0e220",
+    "fonts/NotoSans-Regular.ttf": "b85c38ecea8a7cfb39c24e395a4007474fa5a4fc864f6ee33309eb4948d232d5",
+    "fonts/OFL.txt": "0dab92d0544f7b233403f14b84a663bdbfa746982eda629e7f4f9ffe1b036feb"
+  }
+}

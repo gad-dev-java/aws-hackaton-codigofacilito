@@ -1,9 +1,10 @@
 # Guía de ejecución y validación: 001
 
-Fecha: 2026-12-12. **Guía para la implementación futura.** El plan no ha creado
-backend, frontend, wrappers, plantilla PDF, Compose ni scripts de arranque.
-Los comandos siguientes serán ejecutables cuando las tareas produzcan esos archivos;
-no se han ejecutado como pruebas de una aplicación existente.
+Fecha: 2026-12-12. **Implementación local ejecutada.** Backend, frontend, wrappers,
+plantilla PDF y Compose disponibles. Build, contrato TCP, PDF, recuperación y dos
+motores de navegador verificados; usuario confirmó NVDA/zoom nativo en Brave tras reiniciar.
+Véase [resultados](../../docs/verificacion/resultados.md). La publicación AWS se registra
+por separado y no se presume completada por aprobar las pruebas locales.
 
 ## 1. Preparación
 

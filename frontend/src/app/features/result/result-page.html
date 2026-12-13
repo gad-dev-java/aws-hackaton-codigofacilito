@@ -1,0 +1,19 @@
+@if(session.snapshot(); as snapshot) {
+  <div class="result-heading"><span class="success-mark" aria-hidden="true">✓</span><p class="eyebrow">Todo listo</p></div>
+  <h1 tabindex="-1">Tu formulario está listo.</h1>
+  <p class="lead">Confirmaste tus respuestas. Ya puedes descargar el PDF de esta inscripción de prueba.</p>
+  <div class="card download-card">
+    <div><h2>Inscripción a talleres</h2><p class="small muted">PDF · una página · versión {{snapshot.revision}}</p></div>
+    <button class="button" [disabled]="downloading()" (click)="download()">{{downloading() ? 'Descargando…' : 'Descargar PDF'}}</button>
+  </div>
+  @if(message()) {<p class="error-box" tabindex="-1" id="download-error">{{message()}}</p>}
+  <p class="notice">La inscripción es simulada. No se ha enviado ningún dato a una entidad.</p>
+  <details><summary>Consultar las respuestas confirmadas</summary>
+    <dl class="review-list">@for(field of snapshot.form.fields; track field.id) {
+      <div class="review-row"><div><dt>{{field.label}}</dt><dd>{{snapshot.answers[field.id]?.displayValue ?? 'No indicado'}}</dd></div></div>
+    }</dl>
+  </details>
+  <div class="actions"><a routerLink="/revision" class="button-secondary">Revisar o corregir respuestas</a><a routerLink="/" class="button-quiet">Volver al inicio</a></div>
+  <p class="small muted">Si confirmas un cambio, necesitarás generar un nuevo PDF.</p>
+  <app-session-actions />
+}

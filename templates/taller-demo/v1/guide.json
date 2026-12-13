@@ -1,0 +1,68 @@
+{
+  "status": "READY",
+  "origin": "PREPARED",
+  "documentId": null,
+  "items": [
+    {
+      "fieldId": "nombreCompleto",
+      "explanation": "Escribe un nombre inventado. Puedes añadir apellidos inventados.",
+      "source": {
+        "instructionId": "instruccion-nombreCompleto",
+        "text": "Consigne el nombre ficticio de la persona participante.",
+        "pageNumber": 1,
+        "documentId": null
+      }
+    },
+    {
+      "fieldId": "domicilio",
+      "explanation": "Escribe una dirección inventada. Puedes usar «s/n» si no tiene número.",
+      "source": {
+        "instructionId": "instruccion-domicilio",
+        "text": "Indique un domicilio ficticio de referencia; se admite una dirección sin numeración.",
+        "pageNumber": 1,
+        "documentId": null
+      }
+    },
+    {
+      "fieldId": "distrito",
+      "explanation": "Elige Norte, Centro o Sur para este ejemplo.",
+      "source": {
+        "instructionId": "instruccion-distrito",
+        "text": "Seleccione un único distrito del catálogo de prueba: Norte, Centro o Sur.",
+        "pageNumber": 1,
+        "documentId": null
+      }
+    },
+    {
+      "fieldId": "taller",
+      "explanation": "Elige el taller al que quieres inscribirte en esta prueba.",
+      "source": {
+        "instructionId": "instruccion-taller",
+        "text": "Seleccione un único taller: Alfabetización digital, Lectura y escritura o Manualidades.",
+        "pageNumber": 1,
+        "documentId": null
+      }
+    },
+    {
+      "fieldId": "turno",
+      "explanation": "Elige mañana, de 9 a 11, o tarde, de 15 a 17. Ambos turnos sirven para cualquier taller.",
+      "source": {
+        "instructionId": "instruccion-turno",
+        "text": "Seleccione un único turno: Mañana (09:00–11:00) o Tarde (15:00–17:00). Ambos están disponibles para todos los talleres.",
+        "pageNumber": 1,
+        "documentId": null
+      }
+    },
+    {
+      "fieldId": "apoyoPreferido",
+      "explanation": "Si quieres, elige un apoyo para el taller. También puedes dejar esta pregunta sin responder.",
+      "source": {
+        "instructionId": "instruccion-apoyoPreferido",
+        "text": "Indique, de manera opcional, un único apoyo preferido: Material con texto ampliado, Instrucciones leídas en voz alta, Acompañamiento paso a paso o No solicito apoyo. Puede dejar este campo sin responder.",
+        "pageNumber": 1,
+        "documentId": null
+      }
+    }
+  ],
+  "templateVersion": "v1"
+}

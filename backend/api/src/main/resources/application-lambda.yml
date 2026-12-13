@@ -1,0 +1,9 @@
+pasoclaro:
+  table-name: ${PASOCLARO_TABLE_NAME}
+  bucket-name: ${PASOCLARO_BUCKET_NAME}
+  frontend-origin: ${PASOCLARO_FRONTEND_ORIGIN}
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false
