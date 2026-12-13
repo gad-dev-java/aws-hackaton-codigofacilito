@@ -1,0 +1,15 @@
+.git/
+.local/
+.aws/
+**/node_modules/
+**/target/
+**/dist/
+**/build/
+**/coverage/
+**/.angular/
+**/playwright-report/
+**/test-results/
+frontend/.generated/
+**/package-lock.json
+*.log
+.env*

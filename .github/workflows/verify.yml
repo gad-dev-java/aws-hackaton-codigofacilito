@@ -42,6 +42,8 @@ jobs:
         run: |
           node scripts/finalize-template-manifest.mjs --check
           python scripts/verify-contracts.py
+          python -B -m unittest discover -s scripts/tests -p 'test_*.py' -v
+          node --test scripts/tests/performance-public.test.mjs
           sam validate --lint --template-file infra/template.yaml --region us-east-2
       - name: Persistent local services
         run: docker compose -f infra/local/compose.yaml up -d
@@ -92,6 +94,7 @@ jobs:
           zip -qr ../../../../.local/release/frontend.zip .
           cd ../../../..
           sha256sum .local/release/* > .local/release/SHA256SUMS
+          python scripts/verify-release-artifact.py --directory .local/release --expected-revision "$(git rev-parse HEAD)"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: release-${{ github.sha }}

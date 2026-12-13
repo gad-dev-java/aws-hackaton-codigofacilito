@@ -21,8 +21,9 @@ public record Session(
     public record Usage(int confirmedWrites, int exportGenerations) {}
     public record ExportLease(
             String owner, long leaseUntil, long revision, UUID exportId, String objectKey) {}
-    public boolean hasCurrentExport() {
-        return export != null && "READY".equals(export.status()) && export.revision() == revision;
+    public boolean hasCurrentExport(String templateAssetHash) {
+        return templateAssetHash != null && export != null && "READY".equals(export.status()) && export.revision() == revision
+                && java.util.Objects.equals(export.templateAssetHash(),templateAssetHash);
     }
     @Override public String toString() {
         return "Session[sessionId=" + sessionId + ",revision=" + revision + ",accessState=" + accessState + "]";

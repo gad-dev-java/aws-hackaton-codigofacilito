@@ -19,6 +19,10 @@ export class SessionRecovery {
     this.reason.set(error.status===410?error.detail:'No se pudo recuperar este avance con el acceso de este navegador.');
     this.session.credentials.clear();this.session.reset();
   }
+  unavailableFor(error:BackendProblem,sessionId:string):boolean {
+    if(!this.terminal(error) || this.session.credentials.access()?.sessionId!==sessionId)return false;
+    this.unavailable(error);return true;
+  }
   async resume():Promise<string|null> {
     if(!this.session.credentials.access())return '/avance-no-disponible';
     if(this.busy())return null;

@@ -67,6 +67,7 @@ Grupo `org.springframework.boot`, salvo indicación contraria:
 | `spring-boot-starter-actuator` | Parent 4.0.10 | API | Estado de salud operativo, limitado al endpoint necesario. |
 | `spring-boot-starter` | Parent 4.0.10 | Worker | Arranque no web y logging del procesador. |
 | `jakarta.validation:jakarta.validation-api` | BOM Spring Boot | Common, si sus DTO incluyen restricciones | Contrato de anotaciones compartido por los módulos Java. |
+| `com.fasterxml.jackson.core:jackson-annotations` | BOM Jackson 2 alineado con Boot | Common | JsonInclude en Export omite el hash de plantilla cuando falta en registros antiguos, conservando su representación física y las condiciones CAS durante la migración. |
 | `org.projectlombok:lombok` | 1.18.48, gestionada por Boot | Módulos que usen sus anotaciones | Generación de constructores, accesores y logger en compilación. |
 | `org.springdoc:springdoc-openapi-starter-webmvc-ui` | 3.0.3 | API | OpenAPI generado y Swagger UI para explorar y comprobar la API. |
 | `org.apache.pdfbox:pdfbox` | 3.0.8 | API, servicio de exportación | Leer la plantilla y rellenar sus campos PDF. |
@@ -74,6 +75,9 @@ Grupo `org.springframework.boot`, salvo indicación contraria:
 Los DTO de entrada y salida se modelarán preferentemente con records de Java. Los
 errores HTTP utilizarán las capacidades de Spring y un manejador común de excepciones.
 Los modelos de persistencia se adaptarán al mapeo elegido para DynamoDB.
+
+001 no declara Jakarta Validation directamente en common: sus reglas son puras y
+las restricciones Bean Validation se utilizan en los requests de api mediante su starter.
 
 ### Convenciones de Lombok
 

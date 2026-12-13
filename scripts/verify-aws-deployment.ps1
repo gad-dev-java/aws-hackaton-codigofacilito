@@ -4,6 +4,9 @@ $root=Split-Path $PSScriptRoot -Parent
 $private=Join-Path $root '.local/verification'
 $inputs=Get-Content (Join-Path $root '.local/deployment-inputs.json') -Raw|ConvertFrom-Json
 $outputs=Get-Content (Join-Path $private 'deployment-outputs.json') -Raw|ConvertFrom-Json
+$artifactInfo=& python (Join-Path $PSScriptRoot 'verify-release-artifact.py') --directory $ArtifactDirectory --expected-revision $outputs.PublishedRevision
+if($LASTEXITCODE -ne 0){throw 'El artefacto no corresponde a la revisión desplegada.'}
+$bundle=$artifactInfo|ConvertFrom-Json
 function Read-Aws([string]$Name,[string[]]$Arguments) {
     $raw=& aws @Arguments --profile $inputs.AwsProfile --region $inputs.Region --output json --no-cli-pager
     if($LASTEXITCODE -ne 0){throw ('AWS audit failed: '+$Name)}
@@ -15,7 +18,9 @@ $block=Read-Aws 'public-access' @('s3api','get-public-access-block','--bucket',$
 $checks.publicAccessBlocked=@($block.PublicAccessBlockConfiguration.PSObject.Properties.Value|Where-Object {$_ -ne $true}).Count -eq 0
 $version=Read-Aws 'bucket-versioning' @('s3api','get-bucket-versioning','--bucket',$outputs.PrivateBucketName)
 $checks.versioning=$version.Status -eq 'Enabled'
-$anonymous=Invoke-WebRequest -Uri ('https://'+$outputs.PrivateBucketName+'.s3.'+$inputs.Region+'.amazonaws.com/templates/taller-demo/v1/form.pdf') -Method Head -SkipHttpErrorCheck -TimeoutSec 20
+$bundleHead=Read-Aws 'template-bundle-head' @('s3api','head-object','--bucket',$outputs.PrivateBucketName,'--key',($bundle.prefix+'schema.json'))
+$checks.templateBundleMatchesArtifact=$bundleHead.Metadata.sha256 -eq $bundle.bundleHash -and $bundleHead.VersionId -and $bundleHead.VersionId -ne 'null'
+$anonymous=Invoke-WebRequest -Uri ('https://'+$outputs.PrivateBucketName+'.s3.'+$inputs.Region+'.amazonaws.com/'+$bundle.prefix+'form.pdf') -Method Head -SkipHttpErrorCheck -TimeoutSec 20
 $checks.anonymousS3Denied=$anonymous.StatusCode -eq 403
 $encryption=Read-Aws 'bucket-encryption' @('s3api','get-bucket-encryption','--bucket',$outputs.PrivateBucketName)
 $checks.encryption=$encryption.ServerSideEncryptionConfiguration.Rules[0].ApplyServerSideEncryptionByDefault.SSEAlgorithm -eq 'AES256'

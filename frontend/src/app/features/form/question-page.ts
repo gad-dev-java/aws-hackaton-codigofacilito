@@ -68,7 +68,18 @@ export class QuestionPage {
     }
     if(await this.session.save(this.id())) {
       await this.afterSave();
-    } else this.focus.selector('#operation-error');
+    } else {
+      const problem=this.session.error();
+      const error=problem?.status===422 && Array.isArray(problem.errors)
+        ?problem.errors.find(item=>item && item.fieldId===this.id() && typeof item.message==='string' && item.message.trim())
+        :undefined;
+      if(error) {
+        this.validationMessage.set(error.message);
+        this.control.setErrors({server:error.message});
+        // Moving focus announces the associated description; no second live announcement.
+        this.focus.selector(this.field().kind==='TEXT'?'#answer-text':'input[type=radio]');
+      } else this.focus.selector('#operation-error');
+    }
   }
   async afterSave():Promise<void> {
     this.announce.say('Respuesta guardada.');

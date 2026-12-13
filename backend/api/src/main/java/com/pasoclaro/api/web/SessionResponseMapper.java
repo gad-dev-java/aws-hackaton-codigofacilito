@@ -16,9 +16,10 @@ public class SessionResponseMapper {
         var form = new FormDefinition(template.templateId(), template.templateVersion(), template.title(),
                 template.language(), template.pageCount(), template.demoNotice(), template.fields());
         var apiGuide = new Guide(guide.status(), guide.origin(), guide.documentId(), guide.items());
+        boolean current=session.hasCurrentExport(template.assetHashes().get("form.pdf"));
         var export = session.export() == null ? null
-                : new ExportState(session.hasCurrentExport() ? "READY" : "OUTDATED", export(session, session.export()));
-        return new SessionSnapshotResponse(session.sessionId(), session.hasCurrentExport() ? "COMPLETED" : "ACTIVE",
+                : new ExportState(current ? "READY" : "OUTDATED", export(session, session.export()));
+        return new SessionSnapshotResponse(session.sessionId(), current ? "COMPLETED" : "ACTIVE",
                 session.revision(), session.createdAt(), session.updatedAt(), Instant.ofEpochSecond(session.expiresAt()),
                 form, new InputSource("EXAMPLE", null), apiGuide, session.answers(), progress, export, null);
     }
