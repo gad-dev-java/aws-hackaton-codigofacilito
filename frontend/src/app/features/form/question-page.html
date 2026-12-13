@@ -24,7 +24,7 @@
         </fieldset>
       }
       <p id="answer-validation" class="error">{{validationMessage()}}</p>
-      <app-operation-status [inlineFieldId]="validationMessage() ? id() : null" (confirmed)="afterSave()" />
+      <app-operation-status [inlineFieldId]="validationMessage() ? id() : null" (confirmed)="afterSave()" (failed)="saveFailed()" />
       @if(session.error()?.code === 'REVISION_CONFLICT') {
         <section class="notice">
           <p>Otra pestaña guardó una versión más reciente. Conservamos tu cambio sin confirmar.</p>

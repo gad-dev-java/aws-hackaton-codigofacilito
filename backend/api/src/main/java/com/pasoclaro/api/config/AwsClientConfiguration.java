@@ -1,5 +1,6 @@
 package com.pasoclaro.api.config;
 
+import com.pasoclaro.api.application.ServiceIds;
 import java.net.URI;
 import java.time.Clock;
 import java.time.Duration;
@@ -23,6 +24,7 @@ import software.amazon.awssdk.services.s3.S3Client;
 @EnableConfigurationProperties({DemoProperties.class, RuntimeSettings.class})
 public class AwsClientConfiguration {
     @Bean public Clock clock() { return Clock.systemUTC(); }
+    @Bean public ServiceIds serviceIds() { return java.util.UUID::randomUUID; }
 
     @Bean @Profile("local")
     public AwsCredentialsProvider localCredentials() {

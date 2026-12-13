@@ -25,10 +25,11 @@ public class ExportService {
     private final PrivateObjectStore objects;
     private final DemoProperties config;
     private final Clock clock;
+    private final ServiceIds ids;
     public ExportService(DynamoSessionRepository repository,SessionService sessions,IntentSupport intents,
-            SessionResponseMapper mapper,TemplateRepository templates,PdfService pdf,PrivateObjectStore objects,DemoProperties config,Clock clock) {
+            SessionResponseMapper mapper,TemplateRepository templates,PdfService pdf,PrivateObjectStore objects,DemoProperties config,Clock clock,ServiceIds ids) {
         this.repository=repository;this.sessions=sessions;this.intents=intents;this.mapper=mapper;
-        this.templates=templates;this.pdf=pdf;this.objects=objects;this.config=config;this.clock=clock;
+        this.templates=templates;this.pdf=pdf;this.objects=objects;this.config=config;this.clock=clock;this.ids=ids;
     }
     public IntentSupport.Reply export(UUID id,ExportRequest request,String rawKey) {
         UUID key=intents.key(rawKey);
@@ -59,7 +60,7 @@ public class ExportService {
                 throw ApiException.quota("SESSION");
             UUID exportId=UUID.nameUUIDFromBytes((id+":"+key+":"+templates.pdfAssetHash()).getBytes(StandardCharsets.UTF_8));
             String objectKey="exports/"+id+"/"+exportId+".pdf";
-            String owner=UUID.randomUUID().toString();
+            String owner=ids.next().toString();
             long until=now.plusSeconds(config.http().idempotencyLeaseSeconds()).getEpochSecond();
             reserved=before.toBuilder().updatedAt(now)
                     .exportLease(new Session.ExportLease(owner,until,before.revision(),exportId,objectKey))

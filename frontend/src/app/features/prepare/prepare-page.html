@@ -6,7 +6,7 @@
     <p class="lead">Vamos a completar una inscripción de prueba a los talleres municipales de Villa Ejemplo.</p>
     <p>Son <strong>6 preguntas</strong>. Te explicaremos cada una y podrás corregir tus respuestas antes de descargar el PDF.</p>
     <p class="notice">Usa únicamente datos inventados. No estás realizando una inscripción real.</p>
-    <app-operation-status />
+    <app-operation-status (failed)="operationFailed()" />
     <div class="actions"><button class="button" [disabled]="session.busy()" (click)="start()">
       {{session.credentials.access() ? 'Continuar mi avance' : 'Empezar las preguntas'}}
     </button></div>
