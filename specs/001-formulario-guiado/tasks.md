@@ -200,7 +200,7 @@ Las tareas AWS requieren acceso e inputs reales. Un bloqueo de cuenta no se pres
 
 - [X] T056 Comprobar acceso AWS del equipo, permisos/cuotas de 001 y parámetros reales; configurar presupuesto/avisos del perfil y validar SAM/build sin activar servicios futuros; registrar estado sin publicar cuentas, correo o credenciales. Archivos: `infra/demo-config.yaml`, `docs/verificacion/001-aws-preflight.md`. Depende de T055.
 
-- [ ] T057 Cerrar el incremento mediante PR de feature a develop, crear release desde develop, integrar en main/develop con commits de merge y etiquetar la versión publicable; comprobar CI y registrar PRs/tag reales sin forzar historia; tras reintegrar, abrir feature/001-evidencia-publicacion desde develop para los registros y el seguimiento posteriores. Archivos: `docs/gitflow.md`, `docs/verificacion/001-publicacion.md`. Depende de T056.
+- [X] T057 Cerrar el incremento mediante PR de feature a develop, crear release desde develop, integrar en main/develop con commits de merge y etiquetar la versión publicable; comprobar CI y registrar PRs/tag reales sin forzar historia; tras reintegrar, abrir feature/001-evidencia-publicacion desde develop para los registros y el seguimiento posteriores. Archivos: `docs/gitflow.md`, `docs/verificacion/001-publicacion.md`. Depende de T056.
 
 - [ ] T058 Usando los artefactos/plantillas del commit etiquetado de main, desplegar SAM de 001, ejecutar publish-demo-assets y conectar/publicar Amplify con origen real de CORS; obtener las URLs de Outputs y registrar en la feature de evidencia, sin modificar directamente main. Archivos: `docs/verificacion/001-publicacion.md`, `.local/verification/deployment-outputs.json`. Depende de T057.
 
