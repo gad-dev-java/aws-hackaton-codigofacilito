@@ -13,6 +13,7 @@ export class PreparePage implements AfterViewInit {
   async start():Promise<void> {
     if(this.session.credentials.access()) {await this.router.navigateByUrl('/retomar');return;}
     if(await this.session.create()) await this.router.navigateByUrl('/responder/nombreCompleto');
-    else this.focus.selector('#operation-error');
+    else this.operationFailed();
   }
+  operationFailed():void {this.focus.selector('#operation-error');}
 }

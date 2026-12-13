@@ -41,7 +41,8 @@ public class GenerateDemoPdf {
                     field.setPartialName(id); field.setMultiline(true);
                     field.setDefaultAppearance("/NotoSans 12 Tf 0 g");
                     var widget = field.getWidgets().getFirst();
-                    float height = i==1 ? 62 : i==0 ? 44 : 30;
+                    // The widest admitted Latin letters need three/five lines at 12 pt.
+                    float height = switch(id) {case "nombreCompleto" -> 62; case "domicilio" -> 82; default -> 30;};
                     widget.setRectangle(new PDRectangle(45,top-rows[i]+10,500,height));
                     widget.setPage(page);
                     var appearance = new org.apache.pdfbox.pdmodel.interactive.annotation.PDAppearanceCharacteristicsDictionary(new org.apache.pdfbox.cos.COSDictionary());

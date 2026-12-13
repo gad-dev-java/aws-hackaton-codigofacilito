@@ -21,10 +21,11 @@ export class ReviewPage implements AfterViewInit {
   async finish():Promise<void> {
     if(!this.reviewed() || this.session.hasDrafts() || this.session.pending())return;
     if(await this.session.export())await this.router.navigateByUrl('/resultado');
-    else {
-      if(this.session.error()?.code==='REVISION_CONFLICT')this.reviewed.set(false);
-      this.focus.selector('#operation-error');
-    }
+    else this.operationFailed();
+  }
+  operationFailed():void {
+    if(this.session.error()?.code==='REVISION_CONFLICT')this.reviewed.set(false);
+    this.focus.selector('#operation-error');
   }
   async exported():Promise<void> {await this.router.navigateByUrl('/resultado');}
 }

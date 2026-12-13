@@ -82,6 +82,7 @@ jobs:
             sleep 1
           done
           python scripts/smoke-local.py http://127.0.0.1:8080/api/v1
+          node scripts/smoke-wide-pdf.mjs --local
           cd frontend
           npx playwright test --workers=1
       - name: Record artifact revision and hashes

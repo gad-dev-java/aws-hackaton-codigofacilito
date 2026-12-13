@@ -43,5 +43,9 @@ export class OperationStatus {
       });
   });
   readonly confirmed=output<void>();
-  async retry():Promise<void> {if(await this.session.retryPending())this.confirmed.emit();}
+  readonly failed=output<void>();
+  async retry():Promise<void> {
+    if(await this.session.retryPending())this.confirmed.emit();
+    else this.failed.emit();
+  }
 }

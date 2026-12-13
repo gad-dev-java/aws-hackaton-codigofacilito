@@ -2,7 +2,8 @@ import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angular/router';
-import { of } from 'rxjs';
+import { BehaviorSubject } from 'rxjs';
+import { By } from '@angular/platform-browser';
 import { beforeEach, expect, it, vi } from 'vitest';
 import initial from '../../../../../contracts/examples/session-initial.json';
 import { QuestionPage } from './question-page';
@@ -12,16 +13,19 @@ import { API_BASE_URL } from '../../core/api/runtime-config';
 import { SessionSnapshot } from '../../core/api/api.models';
 import { FocusService } from '../../core/accessibility/focus.service';
 import { AnnouncementService } from '../../core/accessibility/announcement.service';
+import { OperationStatus } from '../../shared/operation-status';
 
 const focus = { heading: vi.fn(), selector: vi.fn() };
 const announcement = { say: vi.fn() };
+let params: BehaviorSubject<ReturnType<typeof convertToParamMap>>;
 beforeEach(() => {
   localStorage.clear(); vi.clearAllMocks();
+  params = new BehaviorSubject(convertToParamMap({ fieldId: 'nombreCompleto' }));
   TestBed.configureTestingModule({ imports: [QuestionPage], providers: [
     provideRouter([]), provideHttpClient(), provideHttpClientTesting(),
     { provide: API_BASE_URL, useValue: 'http://localhost:8080/api/v1' },
     { provide: ActivatedRoute, useValue: {
-      paramMap: of(convertToParamMap({ fieldId: 'nombreCompleto' })),
+      paramMap: params,
       snapshot: { queryParamMap: convertToParamMap({}) },
     } },
     { provide: FocusService, useValue: focus },
@@ -29,6 +33,89 @@ beforeEach(() => {
   ] });
   TestBed.inject(CredentialsStore).save({ sessionId: initial.sessionId, token: 'A'.repeat(43), expiresAt: initial.expiresAt });
   TestBed.inject(SessionFacade).accept(initial as SessionSnapshot);
+});
+
+it.each([
+  { field: 'nombreCompleto', previous: 'Nombre Confirmado Demo', draft: 'Ana Demo', corrected: 'Ana Corregida Demo', status: 0 },
+  { field: 'nombreCompleto', previous: 'Nombre Confirmado Demo', draft: 'Ana Demo', corrected: 'Ana Corregida Demo', status: 503 },
+  { field: 'distrito', previous: 'norte', draft: 'centro', corrected: 'sur', status: 0 },
+  { field: 'distrito', previous: 'norte', draft: 'centro', corrected: 'sur', status: 503 },
+] as const)('associates a retried $status → 422 with $field and permits a corrected save', async scenario => {
+  params.next(convertToParamMap({ fieldId: scenario.field }));
+  const session = TestBed.inject(SessionFacade), http = TestBed.inject(HttpTestingController);
+  const definition = initial.form.fields.find(field => field.id === scenario.field)!;
+  const previous = { fieldId: scenario.field, value: scenario.previous,
+    displayValue: definition.options.find(option => option.value === scenario.previous)?.label ?? scenario.previous,
+    confirmed: true, revision: 1, updatedAt: initial.updatedAt } as const;
+  session.accept({ ...initial, revision: 1, answers: { ...initial.answers, [scenario.field]: previous } } as SessionSnapshot);
+  const fixture = TestBed.createComponent(QuestionPage); fixture.detectChanges();
+  const page = fixture.componentInstance;
+  const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+  page.control.setValue(scenario.draft);
+  const first = page.save();
+  const request = http.expectOne(request => request.method === 'PATCH');
+  const key = request.request.headers.get('Idempotency-Key'), body = request.request.body;
+  if (scenario.status === 0) request.error(new ProgressEvent('error'));
+  else request.flush({ code: 'DEPENDENCY_UNAVAILABLE', detail: 'Intenta confirmar otra vez.', retryable: true },
+    { status: 503, statusText: 'Service Unavailable' });
+  await first; fixture.detectChanges();
+  expect(session.pending()).not.toBeNull();
+  focus.selector.mockClear(); announcement.say.mockClear();
+  const operation: OperationStatus = fixture.debugElement.query(By.directive(OperationStatus)).componentInstance;
+  const retry = operation.retry();
+  const repeated = http.expectOne(request => request.method === 'PATCH');
+  expect(repeated.request.headers.get('Idempotency-Key')).toBe(key);
+  expect(repeated.request.body).toEqual(body);
+  const message = 'Corrige esta respuesta indicada por el servidor.';
+  repeated.flush({ code: 'VALIDATION_ERROR', detail: 'Revisa la respuesta indicada.', retryable: false,
+    errors: [{ fieldId: scenario.field, pointer: '/value', code: 'INVALID_VALUE', message }],
+  }, { status: 422, statusText: 'Unprocessable Content' });
+  await retry; await fixture.whenStable(); fixture.detectChanges();
+  const selector = definition.kind === 'TEXT' ? '#answer-text' : 'input[type=radio]';
+  const input: HTMLInputElement = fixture.nativeElement.querySelector(selector);
+  expect(page.validationMessage()).toBe(message);
+  expect(page.control.errors).toEqual({ server: message });
+  expect(input.getAttribute('aria-invalid')).toBe('true');
+  expect((definition.kind === 'TEXT' ? input : input.closest('fieldset')!).getAttribute('aria-describedby')).toContain('answer-validation');
+  expect(fixture.nativeElement.textContent.split(message)).toHaveLength(2);
+  expect(focus.selector).toHaveBeenCalledExactlyOnceWith(selector);
+  expect(announcement.say).not.toHaveBeenCalled();
+  expect(session.drafts()[scenario.field]).toBe(scenario.draft);
+  expect(session.snapshot()!.answers[scenario.field]).toEqual(previous);
+  expect(session.pending()).toBeNull(); expect(navigate).not.toHaveBeenCalled();
+  page.control.setValue(scenario.corrected);
+  const corrected = page.save();
+  const accepted = http.expectOne(request => request.method === 'PATCH');
+  expect(accepted.request.headers.get('Idempotency-Key')).not.toBe(key);
+  expect(accepted.request.body.expectedRevision).toBe(1);
+  accepted.flush({ ...initial, revision: 2, answers: { ...initial.answers, [scenario.field]: {
+    ...previous, value: scenario.corrected,
+    displayValue: definition.options.find(option => option.value === scenario.corrected)?.label ?? scenario.corrected,
+    revision: 2,
+  } } });
+  await corrected;
+  expect(session.drafts()[scenario.field]).toBeUndefined();
+  expect(navigate).toHaveBeenCalledWith(scenario.field === 'nombreCompleto' ? '/responder/domicilio' : '/responder/taller');
+  http.verify();
+});
+
+it('focuses the summary when an uncertain save retries with an error without a field', async () => {
+  const fixture = TestBed.createComponent(QuestionPage); fixture.detectChanges();
+  const page = fixture.componentInstance, http = TestBed.inject(HttpTestingController);
+  page.control.setValue('Ana Demo');
+  const first = page.save();
+  http.expectOne(request => request.method === 'PATCH').error(new ProgressEvent('error'));
+  await first; fixture.detectChanges(); focus.selector.mockClear();
+  const operation: OperationStatus = fixture.debugElement.query(By.directive(OperationStatus)).componentInstance;
+  const retry = operation.retry();
+  http.expectOne(request => request.method === 'PATCH').flush({ code: 'VALIDATION_FAILED', detail: 'Revisa la solicitud.', retryable: false,
+    errors: [{ fieldId: null, pointer: '/confirmed', code: 'REQUIRED_CONFIRMATION', message: 'Confirma la respuesta.' }],
+  }, { status: 422, statusText: 'Unprocessable Content' });
+  await retry; await fixture.whenStable();
+  expect(page.validationMessage()).toBe('');
+  expect(focus.selector).toHaveBeenCalledExactlyOnceWith('#operation-error');
+  expect(fixture.nativeElement.textContent).toContain('Confirma la respuesta.');
+  http.verify();
 });
 
 it('associates a server field error with the control and preserves the draft until corrected', async () => {
