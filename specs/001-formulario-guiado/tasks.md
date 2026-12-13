@@ -206,7 +206,7 @@ Las tareas AWS requieren acceso e inputs reales. Un bloqueo de cuenta no se pres
 
 - [X] T059 Ejecutar smoke desde URL pública sin consola AWS: completar, recuperar, editar, descargar y revocar; comprobar bytes de PDF vía HTTP API, S3/versiones/IAM, CORS y logs, y medir latencias calientes/frías según quickstart; guardar evidencia real y corregir fallos por Gitflow. Archivos: `.local/verification/aws-001.json`, `docs/verificacion/001-publicacion.md`. Depende de T058.
 
-- [ ] T060 Incorporar URLs/resultados reales al README y registro de evidencia en feature/001-evidencia-publicacion y cerrar su PR a develop; publicar la actualización documental de main mediante la release correspondiente, actualizar el estado de 001 y dejar explícito el alcance pendiente de 002/003. Archivos: `README.md`, `docs/verificacion/resultados.md`, `specs/README.md`, `docs/decisiones-mvp.md`. Depende de T059.
+- [X] T060 Incorporar URLs/resultados reales al README y registro de evidencia en feature/001-evidencia-publicacion y cerrar su PR a develop; publicar la actualización documental de main mediante la release correspondiente, actualizar el estado de 001 y dejar explícito el alcance pendiente de 002/003. Archivos: `README.md`, `docs/verificacion/resultados.md`, `specs/README.md`, `docs/decisiones-mvp.md`. Depende de T059.
 
 **Checkpoint**: 001 queda publicado y verificado en sus entornos ejecutados; 002/003 continúan fuera del incremento.
 
