@@ -18,8 +18,12 @@ if(!(await readFile(path.join(base,'text-rules.json'))).equals(
   await readFile(path.join(root,'specs/001-formulario-guiado/contracts/text-rules.json'))))
   throw new Error('Repertorio distinto del contrato canónico.');
 if(process.argv.includes('--check')) {
-  if(JSON.stringify(schema.assetHashes)!==JSON.stringify(hashes))
-    throw new Error('Recursos modificados o manifiesto incompleto. Revisar y finalizar explícitamente.');
+  const names=new Set([...Object.keys(schema.assetHashes??{}),...Object.keys(hashes)]);
+  const mismatches=[...names].filter(name=>schema.assetHashes?.[name]!==hashes[name]);
+  if(mismatches.length)
+    throw new Error('Manifiesto distinto: '+JSON.stringify(mismatches.map(name=>({
+      name,expected:schema.assetHashes?.[name],actual:hashes[name],
+    }))));
   console.log('Template v1: 5 hashes verificados; schema.json excluido del auto-hash.');
 } else {
   schema.assetHashes=hashes;
