@@ -1,11 +1,12 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { BackendProblem } from './api.models';
+import { blobText } from './blob-text';
 
 export async function problemFrom(error: unknown): Promise<BackendProblem> {
   let payload: unknown = error instanceof HttpErrorResponse ? error.error : null;
   const status = error instanceof HttpErrorResponse ? error.status : 0;
   if (payload instanceof Blob) {
-    try { payload = JSON.parse(await payload.text()); } catch { payload = null; }
+    try { payload = JSON.parse(await blobText(payload)); } catch { payload = null; }
   }
   if (typeof payload === 'object' && payload !== null) {
     const value = payload as Partial<BackendProblem>;

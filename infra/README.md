@@ -47,6 +47,10 @@ provisionada para la demo.
    y resultados en la feature de evidencia. Nunca modificar directamente main.
 
 El stack deriva el origen web de Amplify y lo comparte con CORS/Lambda.
+La publicación necesita Python 3 con su biblioteca estándar para verificar el
+artefacto y extraer sus recursos; no usa el contenido de templates del checkout.
+Los conjuntos nuevos se publican por el hash de su manifiesto, conservando los
+recursos existentes. Detalle: [convergencia 001](../docs/verificacion/001-convergencia.md).
 El presupuesto cubre el coste total de la cuenta y configura avisos a 50/80/100%,
 sin detener automáticamente el gasto. La cuenta vinculada no permite consultar
 la activación de etiquetas de asignación de costes.

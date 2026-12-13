@@ -272,18 +272,19 @@ Si más adelante se necesitan relaciones y consultas administrativas complejas e
 Un bucket privado, con separación lógica:
 
 ```text
-templates/{templateId}/{version}/form.pdf
-templates/{templateId}/{version}/schema.json
-templates/{templateId}/{version}/instructions.json
+templates/{templateId}/{version}/bundles/{schemaHash}/form.pdf
+templates/{templateId}/{version}/bundles/{schemaHash}/schema.json
+templates/{templateId}/{version}/bundles/{schemaHash}/guide.json
 uploads/{sessionId}/{documentId}.{extension}
 analyses/{sessionId}/{documentId}.json
 guides/{templateId}/{version}/{promptVersion}/{contextHash}/es.json
 audio/templates/{templateId}/{version}/{voiceId}/{audioHash}.mp3
 audio/sessions/{sessionId}/{audioId}.mp3
-exports/{sessionId}/{revision}.pdf
+exports/{sessionId}/{exportId}.pdf
 ```
 
 - La plantilla y las instrucciones son datos de prueba revisados por el equipo.
+- En 001, el conjunto incluye PDF, esquema, guía preparada, reglas de texto, fuente y licencia. Se extrae del artefacto CI verificado; schemaHash es el SHA-256 del esquema. Los objetos anteriores conservan su ubicación y versión. Las nuevas exportaciones registran internamente la huella del PDF; un PDF anterior requiere regeneración sin perder respuestas.
 - `schema.json` define etiquetas, tipos, obligatoriedad, opciones, límites y nombres de campos PDF.
 - La plantilla PDF tendrá campos conocidos para evitar reconstruir el diseño de una fotografía.
 - Los resultados grandes de OCR se almacenan como archivos; DynamoDB conserva sus referencias.

@@ -166,6 +166,14 @@ sin recortes ni sustituciones, tamaño mínimo 12 pt en los valores y una sola p
 Se mantiene la revisión en metadatos internos del export; el PDF identifica v1 y
 la simulación y no necesita mostrar el UUID de sesión.
 
+La representación corregida del PDF identifica `taller-demo / v1`. Sus recursos se
+publican en un conjunto inmutable `templates/taller-demo/v1/bundles/<sha256-schema>/`;
+la versión lógica de campos/reglas permanece v1 y los objetos publicados anteriormente
+se conservan. Export.templateAssetHash identifica el PDF base utilizado. Si la huella
+falta en una exportación antigua o difiere de la plantilla actual, el snapshot la
+muestra OUTDATED y exige regenerar, conservando respuestas y revisión. La propiedad
+ausente no se serializa para mantener compatible el CAS de registros previos.
+
 DELETE conserva solo lo necesario para autorizar el reintento y limpiar el prefijo:
 sessionId, tokenHash, accessState REVOKED, revokedAt, expiresAt y cleanupState.
 Elimina respuestas y referencias de contenido del META. Borra filas IDEMP y todas
@@ -261,13 +269,13 @@ Answer del contrato y [actualización atómica](#5-concurrencia-e-idempotencia).
 
 ### Export
 
-`Export.exportId`, `Export.revision`, `Export.objectKey`, `Export.versionId`, `Export.sizeBytes`, `Export.sha256`, `Export.createdAt`, `Export.expiresAt`, `Export.status`, `Export.downloadPath`, `Export.mediaType`, `Export.fileName`.
+`Export.exportId`, `Export.revision`, `Export.objectKey`, `Export.versionId`, `Export.sizeBytes`, `Export.sha256`, `Export.templateAssetHash`, `Export.createdAt`, `Export.expiresAt`, `Export.status`, `Export.downloadPath`, `Export.mediaType`, `Export.fileName`.
 
 Resultado vinculado a revisión según
 [Entidades y relaciones](#1-entidades-y-relaciones),
 [Concurrencia e idempotencia](#5-concurrencia-e-idempotencia) y
 [Objetos privados y representación PDF](#6-objetos-privados-y-representación-pdf).
-objectKey/versionId/sizeBytes/sha256 son privados;
+objectKey/versionId/sizeBytes/sha256/templateAssetHash son privados;
 downloadPath/mediaType/fileName son su proyección ExportResource.
 
 <a id="dm-intent"></a>

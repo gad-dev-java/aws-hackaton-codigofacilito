@@ -15,9 +15,16 @@ public class TemplateRepository {
     private final FormTemplateVersion template;
     private final PreparedGuide guide;
     private final TemplateFormValidator validator;
+    private final String assetPrefix;
     @SuppressWarnings("unchecked")
     public TemplateRepository(JsonMapper json) {
-        template=json.readValue(bytes("schema.json"),FormTemplateVersion.class);
+        try(var format=getClass().getResourceAsStream("/template-assets-format.txt")) {
+            if(format==null || !new String(format.readAllBytes(),java.nio.charset.StandardCharsets.UTF_8).strip().equals("content-addressed-v1"))
+                throw new IllegalStateException("Formato de recursos de publicación inválido");
+        } catch(IOException e) {throw new IllegalStateException("No se pudo leer el formato de recursos",e);}
+        byte[] definition=bytes("schema.json");
+        template=json.readValue(definition,FormTemplateVersion.class);
+        assetPrefix="templates/taller-demo/v1/bundles/"+ObjectHashes.sha256(definition)+"/";
         if(!"taller-demo".equals(template.templateId()) || !"v1".equals(template.templateVersion())
                 || !template.fields().stream().map(FormField::id).toList().equals(FormField.IDS)
                 || template.pageCount()!=1 || template.fields().stream().filter(FormField::required).count()!=5)
@@ -62,6 +69,8 @@ public class TemplateRepository {
         } catch(IOException e) { throw new IllegalStateException("PDF ilegible",e); }
     }
     public FormTemplateVersion template() { return template; }
+    public String assetPrefix() { return assetPrefix; }
+    public String pdfAssetHash() { return template.assetHashes().get("form.pdf"); }
     public PreparedGuide guide() { return guide; }
     public TemplateFormValidator validator() { return validator; }
     public byte[] bytes(String name) {
