@@ -1,6 +1,6 @@
 # PasoClaro: registro de resultados
 
-Estado al 2026-12-12: **001 IMPLEMENTADA Y VERIFICADA EN AWS (v0.1.2)**.
+Estado al 2026-12-13: **001 IMPLEMENTADA Y VERIFICADA EN AWS (v0.1.4), 67/67 tareas**.
 La validación manual local de Brave/NVDA fue confirmada por el usuario.
 OCR/IA, voz y la evaluación con voluntarios siguen pendientes para 002/003.
 [Evidencia pública y métricas](001-publicacion.md).
@@ -101,3 +101,20 @@ CI: Maven verify, 49 Vitest y 22 Playwright aprobados. El PDF público se inspec
 y renderizó; salud 200, recuperación, edición y revocación aprobadas.
 Detalles y latencias en [001-publicacion.md](001-publicacion.md).
 Los apartados anteriores conservan el estado histórico de cada fase.
+
+## Correcciones de convergencia — 2026-12-13
+
+T061–T067 comprobadas e incorporadas a v0.1.4: validación accesible de 422,
+dependencias de common, revalidación de exportaciones, PDF identificado y recursos
+inmutables, recuperación de descargas terminales y medición completa.
+
+Maven verify, 62 Vitest, 26 Playwright, seis pruebas del inspector de artefactos y
+cuatro del medidor: PASÓ. Publicación desde el artefacto del tag, 30 comprobaciones
+públicas, 25 controles AWS y migración de una sesión anterior: PASÓ. Tres objetos
+legacy conservan su VersionId/hash y CONTROL#DEMO no se reinició.
+
+20 muestras calientes por operación: p95 GET 141 ms, PATCH 194 ms, generación de
+PDF 843 ms; las tres metas se cumplen. Reutilización/replay y arranque frío se
+registran aparte. Sesiones de prueba revocadas. [Muestras](001-rendimiento.json) y
+[evidencia completa](001-publicacion.md). Se conserva la prueba manual NVDA previa;
+no se presenta como una nueva ejecución manual.

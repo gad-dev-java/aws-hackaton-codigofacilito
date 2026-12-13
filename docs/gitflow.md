@@ -58,3 +58,15 @@ utiliza una release posterior y conserva el despliegue AWS en v0.1.2.
 El PR #8 de evidencia quedó integrado a develop. release/0.1.3 parte de develop
 para publicar el cierre documental en main y reintegrarlo, con tag v0.1.3.
 La versión desplegada y comprobada de la aplicación sigue siendo v0.1.2.
+
+## Convergencia de 001 — 2026-12-13
+
+La corrección se integra en develop mediante [PR #11](https://github.com/gad-dev-java/aws-hackaton-codigofacilito/pull/11).
+release/0.1.4 se integra en main mediante [PR #12](https://github.com/gad-dev-java/aws-hackaton-codigofacilito/pull/12)
+y se reintegra en develop mediante [PR #13](https://github.com/gad-dev-java/aws-hackaton-codigofacilito/pull/13),
+con commits de merge y checks aprobados. Tag **v0.1.4**, main **f8b34c64e883d5b4d8ad73e11363235470c51a46**.
+
+El artefacto del tag se publicó en AWS y pasó la verificación pública, migración y
+rendimiento. La evidencia posterior se prepara en feature/001-evidencia-convergencia
+desde develop y conserva el flujo de PR/release para su integración documental.
+Las etiquetas previas no se han movido ni reemplazado.
