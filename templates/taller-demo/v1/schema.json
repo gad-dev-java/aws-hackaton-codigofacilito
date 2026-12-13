@@ -175,8 +175,8 @@
   },
   "assetHashes": {
     "form.pdf": "a3dc3cdb3bd399f56a75e2550e926799ecca37d831d02e547c86c614c5cd69e9",
-    "guide.json": "4b60f4e544ecceb38404fab13ef0e8c602495497fcc270bf464b408f155a236a",
-    "text-rules.json": "c094c9746de49f0dbf5c34ba87e3d05d0ba655c4c7c144a559e2ff15d3c4ed13",
+    "guide.json": "0b94e17bc16db2cbcffe670c437a674aaab9e0c781aeecc122eb1154842d3b5d",
+    "text-rules.json": "68052ad3ac463e77c31ea014aac1f22ddcbede2a150c5fd044f9204788e0e220",
     "fonts/NotoSans-Regular.ttf": "b85c38ecea8a7cfb39c24e395a4007474fa5a4fc864f6ee33309eb4948d232d5",
     "fonts/OFL.txt": "0dab92d0544f7b233403f14b84a663bdbfa746982eda629e7f4f9ffe1b036feb"
   }
