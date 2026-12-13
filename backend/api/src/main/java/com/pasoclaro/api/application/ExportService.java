@@ -57,7 +57,7 @@ public class ExportService {
             boolean counted=existing.map(IdempotentIntent::generationReserved).orElse(false);
             if(!counted && before.usage().exportGenerations()>=config.limits().maxExportGenerationsPerSession())
                 throw ApiException.quota("SESSION");
-            UUID exportId=UUID.nameUUIDFromBytes((id+":"+key).getBytes(StandardCharsets.UTF_8));
+            UUID exportId=UUID.nameUUIDFromBytes((id+":"+key+":"+templates.pdfAssetHash()).getBytes(StandardCharsets.UTF_8));
             String objectKey="exports/"+id+"/"+exportId+".pdf";
             String owner=UUID.randomUUID().toString();
             long until=now.plusSeconds(config.http().idempotencyLeaseSeconds()).getEpochSecond();

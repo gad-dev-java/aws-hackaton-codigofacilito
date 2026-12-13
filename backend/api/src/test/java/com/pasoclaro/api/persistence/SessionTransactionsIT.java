@@ -86,12 +86,14 @@ class SessionTransactionsIT {
             assertThat(state.answers().get("turno").value()).isEqualTo("manana");
         } finally {resume.countDown();}
     }
-    @Test void expiredIntentResumesWithoutSecondQuotaAndCurrentPdfIsReused() {
+    @Test void legacyInterruptedIntentRegeneratesWithoutSecondQuotaAndCurrentPdfIsReused() throws Exception {
         UUID id=filled(),key=UUID.randomUUID();
         var request=new ExportRequest(5L,true);
         String hash=intents.hash("POST","/sessions/"+id+"/export",request);
         var before=repository.active(id);
         UUID exportId=UUID.nameUUIDFromBytes((id+":"+key).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        // The previous application uploaded a PDF but stopped before committing its export.
+        var legacyObject=objects.put("exports/"+id+"/"+exportId+".pdf",new byte[]{1,2,3},"application/pdf");
         var reserved=before.toBuilder().usage(new Session.Usage(5,1))
                 .exportLease(new Session.ExportLease("interrupted",Instant.now().minusSeconds(1).getEpochSecond(),5,exportId,
                         "exports/"+id+"/"+exportId+".pdf")).build();
@@ -102,6 +104,12 @@ class SessionTransactionsIT {
         assertThat(exports.export(id,request,key.toString()).status()).isEqualTo(200);
         assertThat(repository.active(id).usage().exportGenerations()).isEqualTo(1);
         var current=repository.active(id).export();
+        assertThat(current.exportId()).isNotEqualTo(exportId);
+        try(var document=org.apache.pdfbox.Loader.loadPDF(exports.content(id,current.exportId()))) {
+            assertThat(document.getDocumentInformation().getCustomMetadataValue("PasoClaroTemplateId")).isEqualTo("taller-demo");
+            assertThat(document.getDocumentInformation().getCustomMetadataValue("PasoClaroTemplateVersion")).isEqualTo("v1");
+        }
+        assertThat(objects.latest(legacyObject.key()).orElseThrow()).isEqualTo(legacyObject);
         exports.export(id,request,UUID.randomUUID().toString());
         assertThat(repository.active(id).export().exportId()).isEqualTo(current.exportId());
         assertThat(repository.active(id).usage().exportGenerations()).isEqualTo(1);

@@ -269,13 +269,13 @@ Answer del contrato y [actualización atómica](#5-concurrencia-e-idempotencia).
 
 ### Export
 
-`Export.exportId`, `Export.revision`, `Export.objectKey`, `Export.versionId`, `Export.sizeBytes`, `Export.sha256`, `Export.createdAt`, `Export.expiresAt`, `Export.status`, `Export.downloadPath`, `Export.mediaType`, `Export.fileName`.
+`Export.exportId`, `Export.revision`, `Export.objectKey`, `Export.versionId`, `Export.sizeBytes`, `Export.sha256`, `Export.templateAssetHash`, `Export.createdAt`, `Export.expiresAt`, `Export.status`, `Export.downloadPath`, `Export.mediaType`, `Export.fileName`.
 
 Resultado vinculado a revisión según
 [Entidades y relaciones](#1-entidades-y-relaciones),
 [Concurrencia e idempotencia](#5-concurrencia-e-idempotencia) y
 [Objetos privados y representación PDF](#6-objetos-privados-y-representación-pdf).
-objectKey/versionId/sizeBytes/sha256 son privados;
+objectKey/versionId/sizeBytes/sha256/templateAssetHash son privados;
 downloadPath/mediaType/fileName son su proyección ExportResource.
 
 <a id="dm-intent"></a>

@@ -37,6 +37,11 @@ omite la propiedad cuando está ausente para que el CAS sobre registros antiguos
 compare la misma representación física. Las versiones anteriores a este cambio no
 deben utilizarse para leer exportaciones nuevas sin revisar la compatibilidad del modelo.
 
+El identificador determinista de una generación pendiente incluye la huella de la
+plantilla. Un reintento interrumpido en la versión anterior conserva su reserva de
+cuota y genera un PDF identificado, sin reutilizar ni reemplazar el objeto antiguo.
+La regresión se reprodujo antes del cambio y se comprueba con DynamoDB Local.
+
 El ZIP de API declara su formato de recursos. El verificador extrae la plantilla de
 common y compara sus seis archivos con los del ZIP Angular. El publicador usa esos
 bytes, incluidos al publicar desde otro checkout. Para un stack existente sube primero
