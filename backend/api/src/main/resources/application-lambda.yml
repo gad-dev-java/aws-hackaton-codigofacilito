@@ -2,6 +2,10 @@ pasoclaro:
   table-name: ${PASOCLARO_TABLE_NAME}
   bucket-name: ${PASOCLARO_BUCKET_NAME}
   frontend-origin: ${PASOCLARO_FRONTEND_ORIGIN}
+management:
+  health:
+    diskspace:
+      path: ${java.io.tmpdir}
 springdoc:
   api-docs:
     enabled: false
