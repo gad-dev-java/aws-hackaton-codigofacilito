@@ -84,3 +84,10 @@ El smoke utiliza la URL pública; la auditoría de recursos sí requiere el perf
 scripts/InspectPublicPdf.java extrae campos y puede renderizar la descarga con el
 classpath de las dependencias PDFBox/Jackson del ZIP. Resultados completos, PDF,
 parámetros e identidad quedan en .local/verification, ignorados por Git.
+
+## Cierre documental
+
+release/0.1.3 publica los registros y scripts de verificación en main y los
+reintegra en develop. El PR #8 de evidencia ya está integrado. La etiqueta v0.1.3
+corresponde a ese cierre; AWS conserva la aplicación verificada v0.1.2 y su SHA
+indicado al inicio. No se ejecuta un nuevo despliegue por este cambio documental.

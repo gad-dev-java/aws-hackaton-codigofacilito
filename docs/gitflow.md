@@ -54,3 +54,7 @@ Hotfix de salud 0.1.2: PR #6 a main y #7 a develop, con checks aprobados.
 Tag v0.1.2 en main: 866beea71fc18d233c3d878b84d029907d85e003.
 La evidencia se integra por PR #8 a develop; su publicación documental en main
 utiliza una release posterior y conserva el despliegue AWS en v0.1.2.
+
+El PR #8 de evidencia quedó integrado a develop. release/0.1.3 parte de develop
+para publicar el cierre documental en main y reintegrarlo, con tag v0.1.3.
+La versión desplegada y comprobada de la aplicación sigue siendo v0.1.2.

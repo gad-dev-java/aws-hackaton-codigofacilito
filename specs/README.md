@@ -5,7 +5,7 @@ globales y la matriz de los requisitos originales. Cada carpeta define una entre
 
 | Funcionalidad | Estado | Revisión documental | Dependencias |
 |---|---|---|---|
-| [001 Formulario guiado](001-formulario-guiado/spec.md) | Implementada y verificada en AWS: [evidencia](../docs/verificacion/001-publicacion.md); cierre documental en curso | [Checklist](001-formulario-guiado/checklists/requirements.md) | Ninguna previa. |
+| [001 Formulario guiado](001-formulario-guiado/spec.md) | Implementada y verificada en AWS: [evidencia](../docs/verificacion/001-publicacion.md); 60 tareas completadas | [Checklist](001-formulario-guiado/checklists/requirements.md) | Ninguna previa. |
 | [002 Captura y explicaciones](002-captura-explicaciones/spec.md) | Lista para planificar | [Checklist](002-captura-explicaciones/checklists/requirements.md) | 001. |
 | [003 Interacción por voz](003-interaccion-voz/spec.md) | Lista para planificar | [Checklist](003-interaccion-voz/checklists/requirements.md) | 001; integración con 002 en la demo final. |
 
