@@ -1,6 +1,7 @@
 # Publicación de 001
 
-Estado: release 0.1.0 en preparación; todavía no hay una URL declarada como verificada.
+Estado: publicación pendiente; el tag v0.1.0 no se desplegó porque su CI detectó
+un fallo de edición en WebKit. Se prepara hotfix/0.1.1 antes de publicar.
 
 - [PR funcional #1](https://github.com/gad-dev-java/aws-hackaton-codigofacilito/pull/1):
   integrado a develop con commit de merge.
@@ -11,3 +12,8 @@ Estado: release 0.1.0 en preparación; todavía no hay una URL declarada como ve
 
 Los identificadores de release, Outputs y resultados públicos se incorporarán desde
 feature/001-evidencia-publicacion después del despliegue real.
+
+El foco diferido del título podía interrumpir la escritura iniciada antes del
+siguiente frame. La corrección conserva el foco del control que la persona ya
+está usando y descarta solicitudes de foco superadas por otra más reciente.
+Una regresión con el frame controlado comprueba ese caso y la navegación normal.
