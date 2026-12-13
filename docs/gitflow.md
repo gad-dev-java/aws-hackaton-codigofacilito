@@ -49,3 +49,8 @@ La publicación remota y las releases se registrarán con sus identificadores re
 - Tag v0.1.1 en main: e82a5f56d7bfdb78bc73bfae2e7175f82ef6d30c.
 - feature/001-evidencia-publicacion se creó desde develop tras la reintegración;
   registra el despliegue observado. No se ha forzado ni reemplazado ningún tag.
+
+Hotfix de salud 0.1.2: PR #6 a main y #7 a develop, con checks aprobados.
+Tag v0.1.2 en main: 866beea71fc18d233c3d878b84d029907d85e003.
+La evidencia se integra por PR #8 a develop; su publicación documental en main
+utiliza una release posterior y conserva el despliegue AWS en v0.1.2.

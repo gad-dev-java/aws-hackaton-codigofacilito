@@ -8,6 +8,9 @@ La entrega **001** incluye el recorrido escrito de inscripción simulada a talle
 municipales de Villa Ejemplo. Usa únicamente nombres y domicilios inventados.
 OCR/IA corresponden a 002 y voz a 003; todavía no están implementados.
 
+[Abrir PasoClaro](https://main.d2kvf14s4pkxpo.amplifyapp.com) · versión desplegada **v0.1.2**, región us-east-2.
+El recorrido escrito de 001 está publicado y verificado; [evidencia](docs/verificacion/001-publicacion.md).
+
 ## Ejecutar localmente
 
 Requisitos: Java 21, Node 24.14.0, npm 11.21.1, Docker Desktop con contenedores Linux
@@ -98,4 +101,4 @@ operativos privados se guardan en .local/deployment-inputs.json; no se suben cor
 identidad de cuenta ni credenciales. El presupuesto avisa y no limita la facturación.
 
 Procedimiento y estado real: [infra/README.md](infra/README.md).
-La URL pública se incorporará cuando el despliegue y la verificación hayan terminado.
+La publicación real y sus comprobaciones están en [001-publicacion.md](docs/verificacion/001-publicacion.md).
