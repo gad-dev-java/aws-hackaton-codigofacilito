@@ -103,7 +103,7 @@ El catálogo de dependencias, su alcance por módulo y las convenciones de Lombo
 
 Textract, Bedrock, Polly y Transcribe se consumirán mediante sus APIs; no requieren desplegar servidores propios.
 
-La [configuración AWS](docs/configuracion-aws.md) fija región us-east-1, parámetros
+La [configuración AWS](docs/configuracion-aws.md) fija región us-east-2 para 001, parámetros
 Lambda y servicios. El acceso efectivo está pendiente de renovar la sesión de CLI.
 Los [límites de demo](docs/operacion-demo.md) concretan tiempos, reintentos, consumo
 y un presupuesto objetivo de USD 10; las alertas no constituyen un tope de facturación.

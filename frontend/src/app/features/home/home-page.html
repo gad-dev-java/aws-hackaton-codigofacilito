@@ -1,0 +1,28 @@
+<section class="two-column hero">
+  <div>
+    <p class="eyebrow">Tu formulario, paso a paso</p>
+    <h1 tabindex="-1">Más claridad.<br>Un paso a la vez.</h1>
+    <p class="lead">Entiende cada pregunta, responde a tu ritmo y revisa todo antes de descargar tu formulario.</p>
+    <div class="actions">
+      @if(credentials.access()) {
+        <a routerLink="/retomar" class="button">Retomar mi avance</a>
+        <app-session-actions target="/preparar" />
+      } @else {
+        <a routerLink="/preparar" class="button">Comenzar el ejemplo <span aria-hidden="true">→</span></a>
+      }
+    </div>
+    <p class="small muted">Sin crear una cuenta. Con ayuda escrita en cada paso.</p>
+  </div>
+  <aside class="card example-card" aria-labelledby="example-title">
+    <span class="example-icon" aria-hidden="true">✓</span>
+    <p class="eyebrow">Ejemplo disponible</p>
+    <h2 id="example-title">Inscripción a un taller</h2>
+    <p>Seis preguntas sencillas para conocer cómo funciona PasoClaro.</p>
+    <ol class="simple-steps">
+      <li><strong>Entiende</strong> qué te preguntan.</li>
+      <li><strong>Responde</strong> y confirma cada paso.</li>
+      <li><strong>Revisa</strong> y descarga tu PDF.</li>
+    </ol>
+  </aside>
+</section>
+<p class="notice">Demostración con datos ficticios. Usa un nombre y una dirección inventados. La inscripción y los talleres son simulados.</p>

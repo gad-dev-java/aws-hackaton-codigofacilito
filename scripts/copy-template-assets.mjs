@@ -1,0 +1,10 @@
+import { spawnSync } from 'node:child_process';
+import { cp, mkdir } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
+import path from 'node:path';
+const root=fileURLToPath(new URL('../',import.meta.url));
+const check=spawnSync(process.execPath,[path.join(root,'scripts/finalize-template-manifest.mjs'),'--check'],{stdio:'inherit'});
+if(check.status!==0) process.exit(check.status??1);
+const destination=path.join(root,'frontend/.generated/templates');
+await mkdir(destination,{recursive:true});
+await cp(path.join(root,'templates'),destination,{recursive:true,force:true});

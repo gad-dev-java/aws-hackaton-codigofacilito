@@ -6,21 +6,25 @@
 
 ## Estado
 
-El perfil define valores, pero no crea recursos ni es por sí mismo una plantilla SAM.
-template.yaml, samconfig.toml, buildspec de Amplify y scripts de parámetros se crearán
-durante las tareas de infraestructura. No se publican cuenta, correo, secretos ni URLs
-de despliegue ficticias.
+template.yaml define únicamente 001 y pasó sam validate --lint. Amplify recibe un
+artefacto estático de CI asociado a main/tag. amplify.yml permite preparar una futura
+conexión del repositorio; esta entrega publica mediante create-deployment/start-deployment.
+No se publican correos, identidad de cuenta, credenciales ni URLs inventadas.
+
+La cuenta permite us-east-2 y tiene cuota Lambda compartida de 10. El usuario aprobó
+UseReservedConcurrency=false; se omite esa propiedad, conservando HTTP API a
+5 solicitudes/s, ráfaga 10, 100 sesiones y 10 generaciones PDF por sesión.
 
 ## Mapeo que deberá conservar la implementación
 
 | Perfil | Destino |
 |---|---|
 | aws.region / stackName / stage | SAM CLI y parámetros del stack. |
-| compute.api / documentProcessor | MemorySize, Timeout, ReservedConcurrentExecutions y EventInvokeConfig. |
+| compute.api | Java 21 x86_64, 1024 MiB, 25 s y concurrencia según cuota aprobada. No worker en 001. |
 | http | Ruta base, throttling, CORS y límites del backend. |
 | storage.dynamodb | Tabla, claves, BillingMode y TimeToLiveSpecification. |
 | storage.s3 | Bloqueo público, ObjectOwnership, cifrado, VersioningConfiguration y LifecycleConfiguration. |
-| documents / ai / voice | Configuración interna de servicios; nunca se controla mediante el JSON enviado por un usuario. |
+| documents / ai / voice | Reservados para 002/003; no hay recursos ni permisos correspondientes en 001. |
 | limits | Contadores y parámetros de admisión de API/worker. |
 | budget | Presupuesto y notificaciones del responsable, con datos privados suministrados al desplegar. |
 | operations | Logs, métricas e interruptor de nuevas operaciones. |
@@ -29,3 +33,21 @@ El empaquetado debe producir artefactos Java y Angular con wrappers/lockfile del
 proyecto. Amplify recibe solo la URL pública de API, no credenciales. La tabla usa
 una sola región; no incorpora índices, réplicas globales ni recursos de capacidad
 provisionada para la demo.
+
+## Publicación de una release
+
+1. Cerrar PR feature → develop y release → main/develop con commits de merge.
+2. Etiquetar main y esperar CI. Descargar el artefacto release-SHA de ese commit.
+3. Preparar .local/deployment-inputs.json con AwsProfile, Region=us-east-2,
+   UseReservedConcurrency=false, GitHubRepository y BudgetEmail. Archivo privado.
+4. Ejecutar scripts/publish-release.ps1 -Tag vX.Y.Z -ArtifactDirectory RUTA.
+   Verifica SHA-256 y commit, despliega el ZIP Maven sin recompilar, publica recursos
+   privados, conserva CONTROL#DEMO y sube Angular a Amplify con API_BASE_URL real.
+5. Esperar a que el job Amplify termine y realizar el smoke público; registrar URLs
+   y resultados en la feature de evidencia. Nunca modificar directamente main.
+
+El stack deriva el origen web de Amplify y lo comparte con CORS/Lambda.
+El presupuesto cubre el coste total de la cuenta y configura avisos a 50/80/100%,
+sin detener automáticamente el gasto. La cuenta vinculada no permite consultar
+la activación de etiquetas de asignación de costes.
+La tabla y el bucket tienen Retain; una eliminación del stack no promete borrar sus datos.

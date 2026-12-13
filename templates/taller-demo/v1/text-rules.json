@@ -1,0 +1,261 @@
+{
+  "contractVersion": 1,
+  "templateId": "taller-demo",
+  "templateVersion": "v1",
+  "repertoireId": "latin-v1",
+  "font": {
+    "fileName": "NotoSans-Regular.ttf",
+    "family": "Noto Sans",
+    "version": "2.008",
+    "commit": "c971829a87e7920f960e7277c3dafd9bedd3c601",
+    "source": "https://raw.githubusercontent.com/notofonts/noto-fonts/c971829a87e7920f960e7277c3dafd9bedd3c601/hinted/ttf/NotoSans/NotoSans-Regular.ttf",
+    "sha256": "b85c38ecea8a7cfb39c24e395a4007474fa5a4fc864f6ee33309eb4948d232d5",
+    "license": "OFL-1.1",
+    "licenseSource": "https://raw.githubusercontent.com/notofonts/noto-fonts/c971829a87e7920f960e7277c3dafd9bedd3c601/LICENSE",
+    "embedding": "FULL",
+    "minimumPdfValueFontSizePt": 12
+  },
+  "derivation": {
+    "unicodeDatabaseVersion": "15.1.0",
+    "letters": "Frozen code points in font cmap with Unicode category L* and LATIN in Unicode name.",
+    "marks": "Frozen cmap marks in U+0300..U+036F, excluding U+034F.",
+    "runtimeRule": "Use the explicit inclusive ranges below; do not recompute from platform Unicode tables."
+  },
+  "normalization": {
+    "id": "NFC_TRIM_COLLAPSE_SPACES",
+    "rejectRawUnicodeCategories": [
+      "Cc",
+      "Cf",
+      "Zl",
+      "Zp"
+    ],
+    "steps": [
+      "REJECT_RAW_CONTROLS",
+      "NFC",
+      "MAP_LISTED_ZS_TO_U0020",
+      "TRIM_U0020",
+      "COLLAPSE_U0020"
+    ],
+    "spaceCodePoints": [
+      "U+0020",
+      "U+00A0",
+      "U+1680",
+      "U+2000",
+      "U+2001",
+      "U+2002",
+      "U+2003",
+      "U+2004",
+      "U+2005",
+      "U+2006",
+      "U+2007",
+      "U+2008",
+      "U+2009",
+      "U+200A",
+      "U+202F",
+      "U+205F",
+      "U+3000"
+    ],
+    "preserveCase": true,
+    "truncate": false,
+    "lengthUnit": "EXTENDED_GRAPHEME_CLUSTER",
+    "javaCounter": "java.util.regex.Pattern: \\X",
+    "typescriptCounter": "Intl.Segmenter('es', {granularity:'grapheme'})"
+  },
+  "latinLetterRanges": [
+    [
+      "U+0041",
+      "U+005A"
+    ],
+    [
+      "U+0061",
+      "U+007A"
+    ],
+    [
+      "U+00C0",
+      "U+00D6"
+    ],
+    [
+      "U+00D8",
+      "U+00F6"
+    ],
+    [
+      "U+00F8",
+      "U+02AF"
+    ],
+    [
+      "U+1D00",
+      "U+1D25"
+    ],
+    [
+      "U+1D62",
+      "U+1D65"
+    ],
+    [
+      "U+1D6B",
+      "U+1D77"
+    ],
+    [
+      "U+1D79",
+      "U+1D9A"
+    ],
+    [
+      "U+1E00",
+      "U+1EFF"
+    ],
+    [
+      "U+2071",
+      "U+2071"
+    ],
+    [
+      "U+207F",
+      "U+207F"
+    ],
+    [
+      "U+2090",
+      "U+209C"
+    ],
+    [
+      "U+2184",
+      "U+2184"
+    ],
+    [
+      "U+2C60",
+      "U+2C7C"
+    ],
+    [
+      "U+2C7E",
+      "U+2C7F"
+    ],
+    [
+      "U+A722",
+      "U+A76F"
+    ],
+    [
+      "U+A771",
+      "U+A787"
+    ],
+    [
+      "U+A78B",
+      "U+A7BF"
+    ],
+    [
+      "U+A7C2",
+      "U+A7CA"
+    ],
+    [
+      "U+A7F5",
+      "U+A7F7"
+    ],
+    [
+      "U+A7FA",
+      "U+A7FF"
+    ],
+    [
+      "U+AB30",
+      "U+AB5A"
+    ],
+    [
+      "U+AB60",
+      "U+AB64"
+    ],
+    [
+      "U+AB66",
+      "U+AB68"
+    ],
+    [
+      "U+FB00",
+      "U+FB06"
+    ]
+  ],
+  "combiningMarkRanges": [
+    [
+      "U+0300",
+      "U+034E"
+    ],
+    [
+      "U+0350",
+      "U+036F"
+    ]
+  ],
+  "markRule": "A combining mark must follow an allowed Latin letter in the same grapheme cluster.",
+  "maxMarksPerGraphemeNfd": 2,
+  "fields": {
+    "nombreCompleto": {
+      "required": true,
+      "minGraphemes": 2,
+      "maxGraphemes": 80,
+      "allowLatinLetters": true,
+      "allowCombiningMarks": true,
+      "additionalCharacters": [
+        " ",
+        ".",
+        "-",
+        "'",
+        "’"
+      ],
+      "requireAtLeastOneLatinLetter": true
+    },
+    "domicilio": {
+      "required": true,
+      "minGraphemes": 5,
+      "maxGraphemes": 140,
+      "allowLatinLetters": true,
+      "allowCombiningMarks": true,
+      "additionalCharacters": [
+        " ",
+        "0",
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        "!",
+        "\"",
+        "#",
+        "$",
+        "%",
+        "&",
+        "'",
+        "(",
+        ")",
+        "*",
+        "+",
+        ",",
+        "-",
+        ".",
+        "/",
+        ":",
+        ";",
+        "<",
+        "=",
+        ">",
+        "?",
+        "@",
+        "[",
+        "\\",
+        "]",
+        "^",
+        "_",
+        "`",
+        "{",
+        "|",
+        "}",
+        "~",
+        "’",
+        "º",
+        "ª",
+        "°"
+      ]
+    }
+  },
+  "errorPrecedence": [
+    "REQUIRED",
+    "CHARACTERS",
+    "LENGTH"
+  ],
+  "pdfRule": "Every accepted code point must have a glyph; all values must fit complete and readable on one page."
+}

@@ -1,7 +1,7 @@
 # PasoClaro: registro de resultados
 
-Estado al 2026-12-12: **APLICACIÓN NO EJECUTADA**. Este registro no declara pruebas
-de nube, integración, accesibilidad o usuarios completadas.
+Estado al 2026-12-12: **BASE TÉCNICA LOCAL VERIFICADA; RECORRIDO EN IMPLEMENTACIÓN**.
+Las pruebas de nube, accesibilidad y usuarios siguen pendientes.
 
 ## Evidencia documental disponible
 
@@ -23,15 +23,71 @@ de nube, integración, accesibilidad o usuarios completadas.
 
 | Grupo | Estado | Evidencia |
 |---|---|---|
-| Primer build y compatibilidad de dependencias | NO EJECUTADO | Pendiente de código y manifiestos. |
-| Contrato contra backend real | NO EJECUTADO | Pendiente. |
-| Concurrencia, idempotencia y expiración | NO EJECUTADO | Pendiente. |
+| Primer build y compatibilidad de dependencias | PASÓ LOCAL | Maven verify y perfil lambda; Angular build. Véase registro inferior. |
+| Contrato contra backend real | PASÓ LOCAL | 14 solicitudes TCP y validación OpenAPI; prueba HTTP de la historia. |
+| Concurrencia, idempotencia y expiración | PARCIAL | CAS, replay, lease y cuota pasan; expiración pendiente de US2. |
 | OCR, IA y dieciséis documentos | NO EJECUTADO | Fixtures definidos, archivos pendientes. |
 | Polly/Transcribe reales | NO EJECUTADO | Pendiente de acceso e integración. |
-| PDF y descarga por API | NO EJECUTADO | Pendiente. |
-| Navegadores, teclado y NVDA | NO EJECUTADO | Pendiente. |
+| PDF y descarga por API | PASÓ LOCAL | Seis campos, fuente embebida, máximos y descarga autenticada en dos motores. |
+| Navegadores, teclado y NVDA | PASÓ LOCAL en entornos registrados | Chromium/WebKit automatizados; usuario confirmó Brave/NVDA, teclado y zoom 200%. Teléfono físico no ejecutado. |
 | Tres voluntarios | NO EJECUTADO | Pendiente; no hay cifras de impacto observadas. |
 | URL, repositorio y video final | NO EJECUTADO | Pendiente de publicación. |
 
 Cada entrada de ejecución añadirá fecha, commit, entorno, pasos, esperado, observado,
 estado PASÓ/FALLÓ/NO EJECUTADO y evidencia. Las cifras se obtendrán de esas ejecuciones.
+
+## Base técnica 001 — 2026-12-12
+
+Rama `feature/001-formulario-guiado`, base `f8fc3f7`, cambios de implementación
+todavía sin commit. Windows, Java 21.0.9, Maven Wrapper 3.9.16, Node 24.14.0.
+
+- `backend/mvnw.cmd -B -ntp -f backend/pom.xml verify`: PASÓ.
+- Perfil `-Plambda clean verify`: PASÓ; dos pruebas JUnit, sin errores.
+- Adaptador HTTP API v2 real: health JSON 200, autorización mal formada 401,
+  sesión desconocida 404; PDF de una página con Base64 y bytes idénticos al original.
+  La ruta binaria adicional existe únicamente en las clases de prueba importadas.
+- Almacén privado local: dos versiones independientes, puntero a versión actual,
+  rechazo de traversal y limpieza limitada al prefijo: PASÓ.
+- ZIP Lambda: clases en raíz, dependencias en lib, 53.96 MiB sin comprimir;
+  sin BOOT-INF, Tomcat embebido, Lombok ni transportes Apache/Netty del SDK.
+- Effective POM/árbol: Lombok 1.18.48 procesó los builders; SDK 2.60.4,
+  Jackson 3.2.4 y compatibilidad Jackson 2.22.4 resueltos según los BOM.
+- DynamoDB Local persistente inicializado dos veces sin reiniciar el contador.
+- Angular production build: PASÓ. Auditoría npm: cero altas/críticas,
+  catorce moderadas en herramientas de desarrollo; detalle en 001-arranque.md.
+
+Logs privados reproducibles en `.local/http-v2-gate.log`,
+`.local/lambda-package.log` y `.local/dependency-evidence.log`, excluidos de Git.
+Esto no acredita todavía el formulario, el PDF final ni el despliegue AWS.
+
+## US1 — 2026-12-12
+
+Maven verify pasó con pruebas de validador, arranque TCP/Lambda, contrato HTTP,
+PDF, almacenamiento privado y tres pruebas de transacciones reales en DynamoDB Local.
+Los 38 fixtures compartidos pasan tanto en Java como en TypeScript.
+Vitest: 40 pruebas aprobadas. Angular production build aprobado.
+
+Smoke TCP: 14 solicitudes, respuestas conformes a SessionCreated001,
+SessionSnapshot001 y ExportResource; PDF autenticado de 300146 bytes.
+Playwright: recorrido con validación, edición/retorno, omisión y descarga aprobado
+en Chromium y WebKit. La matriz de teclado/disposición pasa en cuatro pruebas
+adicionales. PDF de máximos renderizado y revisado visualmente.
+
+La API local excluye ServerlessAutoConfiguration; una prueba TCP comprueba que
+inicia Tomcat. El handler Lambda conserva su contenedor HTTP v2 separado.
+La evidencia de accesibilidad parcial está en 001-us1-accesibilidad.md.
+No hay aún evidencia NVDA ni publicación en AWS.
+
+## Cierre local antes de CI — 2026-12-12
+
+- Suite Playwright completa: 22/22 aprobados con los servidores activos. Incluye
+  nueva exportación, recuperación, dos pestañas, creación simultánea, almacenamiento
+  bloqueado, borrado y expiración simulada.
+- Vitest: 46/46 aprobados, incluidos interceptor por origen y GET antiguo.
+- Maven verify aprobado; ZIP de producción arrancado aisladamente con perfil lambda,
+  sin Tomcat ni clases de prueba; health 200. Manifiesto LF verificado en Java/Angular.
+- HTTP real: 14 solicitudes conformes a OpenAPI y descarga privada de 300146 bytes.
+- Confirmación manual del usuario: Brave con NVDA, seis campos, corrección, descarga,
+  recuperación y zoom nativo 200% sin controles ocultos ni anuncios repetidos.
+- CloudFormation/SAM preparado para us-east-2; reserva exclusiva omitida por la
+  cuota compartida de 10 aprobada. Publicación todavía pendiente en este registro.

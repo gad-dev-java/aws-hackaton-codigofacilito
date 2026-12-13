@@ -1,0 +1,24 @@
+<a routerLink="/" class="back-link">← Volver al inicio</a>
+<p class="eyebrow">A tu ritmo</p>
+<h1 tabindex="-1">Retomemos tu avance.</h1>
+@if(recovery.busy()) {<p role="status">Buscando las respuestas confirmadas…</p>}
+@if(target(); as destination) {
+  @if(recovery.session.snapshot(); as snapshot) {
+    <section class="card">
+      <h2>Encontramos tu inscripción de prueba</h2>
+      <p><strong>{{snapshot.progress.confirmedCount}} de 6</strong> respuestas confirmadas.</p>
+      <p>Disponible hasta {{snapshot.expiresAt | date:'dd/MM/yyyy HH:mm'}} en la hora de este dispositivo.</p>
+      <p class="notice">Recuperamos únicamente lo confirmado. Los cambios sin guardar de una página cerrada no se recuperan.</p>
+      @if(!recovery.session.credentials.recoveryAvailable()) {<p class="error">El almacenamiento del navegador no está disponible. Evita cerrar esta página.</p>}
+      <button class="button" (click)="continue()">Continuar donde lo dejé →</button>
+    </section>
+  }
+} @else if(!recovery.busy()) {
+  <section class="error-box">
+    <h2>No pudimos consultar el avance</h2>
+    <p>{{recovery.session.error()?.detail ?? 'Revisa la conexión e inténtalo otra vez.'}}</p>
+    <p>No se ha creado otra sesión ni se ha borrado tu acceso.</p>
+    <button class="button-secondary" (click)="check()">Volver a consultar</button>
+  </section>
+}
+<div class="actions"><app-session-actions target="/preparar" /></div>

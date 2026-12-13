@@ -1,0 +1,258 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: PasoClaro 001 - formulario escrito, sesiones privadas y PDF de una revision publicable de main.
+Metadata:
+  com.aws.cloudformation.Context:
+    ref: [docs/configuracion-aws.md, specs/001-formulario-guiado/plan.md]
+    must: [Only feature 001, No body or token or source IP logs, Bearer and expiry enforced in Lambda]
+Parameters:
+  SessionTableName:
+    Type: String
+    Default: pasoclaro-sessions
+    AllowedPattern: '[A-Za-z0-9_.-]{3,255}'
+  SourceRevision:
+    Type: String
+    AllowedPattern: '[0-9a-f]{40}'
+    Description: Commit de main que produjo los artefactos.
+  BudgetEmail:
+    Type: String
+    NoEcho: true
+    AllowedPattern: '[^ @]+@[^ @]+\.[^ @]+'
+  UseReservedConcurrency:
+    Type: String
+    Default: 'false'
+    AllowedValues: ['true', 'false']
+    Description: Solo true si la cuota permite reservar 5 manteniendo 100 unidades libres.
+Conditions:
+  ReserveFive: !Equals [!Ref UseReservedConcurrency, 'true']
+Globals:
+  Function:
+    Runtime: java21
+    Architectures: [x86_64]
+    MemorySize: 1024
+    Timeout: 25
+    Tags: {Project: PasoClaro, Environment: demo}
+Resources:
+  SessionTable:
+    Type: AWS::DynamoDB::Table
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Metadata:
+      com.aws.cloudformation.Context:
+        why: Atomic sessions, replay and quotas
+        must: [PK/SK without GSI, Strong reads, Logical expiry before TTL]
+    Properties:
+      TableName: !Ref SessionTableName
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions: [{AttributeName: PK, AttributeType: S}, {AttributeName: SK, AttributeType: S}]
+      KeySchema: [{AttributeName: PK, KeyType: HASH}, {AttributeName: SK, KeyType: RANGE}]
+      TimeToLiveSpecification: {AttributeName: expiresAt, Enabled: true}
+      SSESpecification: {SSEEnabled: true}
+      PointInTimeRecoverySpecification: {PointInTimeRecoveryEnabled: false}
+      Tags: [{Key: Project, Value: PasoClaro}, {Key: Environment, Value: demo}]
+  PrivateBucket:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Metadata:
+      com.aws.cloudformation.Context:
+        why: Private versioned PDFs separated from immutable template assets
+        must: [Block public access, TLS only, Lifecycle restricted to exports prefix]
+    Properties:
+      PublicAccessBlockConfiguration: {BlockPublicAcls: true, IgnorePublicAcls: true, BlockPublicPolicy: true, RestrictPublicBuckets: true}
+      OwnershipControls: {Rules: [{ObjectOwnership: BucketOwnerEnforced}]}
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault: {SSEAlgorithm: AES256}
+      VersioningConfiguration: {Status: Enabled}
+      LifecycleConfiguration:
+        Rules:
+          - Id: SessionVersions
+            Status: Enabled
+            Prefix: exports/
+            ExpirationInDays: 1
+            NoncurrentVersionExpiration: {NoncurrentDays: 1}
+            AbortIncompleteMultipartUpload: {DaysAfterInitiation: 1}
+          - Id: SessionDeleteMarkers
+            Status: Enabled
+            Prefix: exports/
+            ExpiredObjectDeleteMarker: true
+      Tags: [{Key: Project, Value: PasoClaro}, {Key: Environment, Value: demo}]
+  PrivateBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref PrivateBucket
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: DenyInsecureTransport
+            Effect: Deny
+            Principal: '*'
+            Action: s3:*
+            Resource: [!GetAtt PrivateBucket.Arn, !Sub '${PrivateBucket.Arn}/*']
+            Condition: {Bool: {'aws:SecureTransport': 'false'}}
+  ApiLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub '/aws/lambda/${AWS::StackName}-api'
+      RetentionInDays: 7
+      Tags: [{Key: Project, Value: PasoClaro}, {Key: Environment, Value: demo}]
+  GatewayLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      RetentionInDays: 7
+      Tags: [{Key: Project, Value: PasoClaro}, {Key: Environment, Value: demo}]
+  ApiRole:
+    Type: AWS::IAM::Role
+    Metadata:
+      com.aws.cloudformation.Context:
+        why: Access only the session table, private object prefixes and own logs
+        must: [No model or voice permissions, No wildcard allow actions]
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: {Service: lambda.amazonaws.com}
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: SessionAndPdf
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: [dynamodb:GetItem, dynamodb:PutItem, dynamodb:UpdateItem, dynamodb:DeleteItem, dynamodb:Query]
+                Resource: !GetAtt SessionTable.Arn
+              - Effect: Allow
+                Action: [s3:GetObject, s3:GetObjectVersion]
+                Resource: [!Sub '${PrivateBucket.Arn}/templates/taller-demo/v1/*', !Sub '${PrivateBucket.Arn}/exports/*']
+              - Effect: Allow
+                Action: [s3:PutObject, s3:DeleteObjectVersion]
+                Resource: !Sub '${PrivateBucket.Arn}/exports/*'
+              - Effect: Allow
+                Action: [s3:ListBucket, s3:ListBucketVersions]
+                Resource: !GetAtt PrivateBucket.Arn
+                Condition:
+                  StringLike:
+                    s3:prefix: [exports/*, templates/taller-demo/v1/*]
+              - Effect: Allow
+                Action: [logs:CreateLogStream, logs:PutLogEvents]
+                Resource: !GetAtt ApiLogGroup.Arn
+      Tags: [{Key: Project, Value: PasoClaro}, {Key: Environment, Value: demo}]
+  HttpApi:
+    Type: AWS::Serverless::HttpApi
+    Metadata:
+      com.aws.cloudformation.Context:
+        why: HTTP v2 events and authenticated binary responses match the Java adapter
+        must: [Exact Amplify CORS origin, No source IP logging]
+    Properties:
+      StageName: '$default'
+      DefaultRouteSettings: {ThrottlingRateLimit: 5, ThrottlingBurstLimit: 10}
+      AccessLogSettings:
+        DestinationArn: !GetAtt GatewayLogGroup.Arn
+        Format: '{"requestId":"$context.requestId","status":"$context.status","latency":"$context.responseLatency"}'
+      CorsConfiguration:
+        AllowOrigins: [!Sub 'https://main.${WebApp.DefaultDomain}']
+        AllowMethods: [GET, POST, PATCH, DELETE, OPTIONS]
+        AllowHeaders: [Authorization, Content-Type, Idempotency-Key]
+        ExposeHeaders: [X-Request-Id, Idempotency-Replayed, Retry-After, Content-Disposition, Location]
+        AllowCredentials: false
+        MaxAge: 300
+      Tags: {Project: PasoClaro, Environment: demo}
+  ApiFunction:
+    Type: AWS::Serverless::Function
+    Metadata:
+      SkipBuild: true
+      com.aws.cloudformation.Context:
+        why: Publish the verified Maven ZIP without a second compilation
+        must: [No VPC, No SnapStart, No provisioned concurrency, Java 21]
+    Properties:
+      FunctionName: !Sub '${AWS::StackName}-api'
+      Handler: com.pasoclaro.api.config.StreamLambdaHandler::handleRequest
+      CodeUri: ../backend/api/target/pasoclaro-api-lambda.zip
+      Role: !GetAtt ApiRole.Arn
+      ReservedConcurrentExecutions: !If [ReserveFive, 5, !Ref 'AWS::NoValue']
+      Environment:
+        Variables:
+          SPRING_PROFILES_ACTIVE: lambda
+          PASOCLARO_TABLE_NAME: !Ref SessionTable
+          PASOCLARO_BUCKET_NAME: !Ref PrivateBucket
+          PASOCLARO_FRONTEND_ORIGIN: !Sub 'https://main.${WebApp.DefaultDomain}'
+          PASOCLARO_RELEASE_SHA: !Ref SourceRevision
+      Events:
+        Api:
+          Type: HttpApi
+          Properties: {ApiId: !Ref HttpApi, Path: '/api/v1/{proxy+}', Method: ANY, PayloadFormatVersion: '2.0'}
+        Health:
+          Type: HttpApi
+          Properties: {ApiId: !Ref HttpApi, Path: /actuator/health, Method: GET, PayloadFormatVersion: '2.0'}
+  WebApp:
+    Type: AWS::Amplify::App
+    Metadata:
+      com.aws.cloudformation.Context:
+        why: Static Angular release artifact from the official repository main/tag
+        must: [Only API_BASE_URL in public config, No automatic untagged deployment]
+    Properties:
+      Name: !Sub '${AWS::StackName}-web'
+      Platform: WEB
+      Description: PasoClaro Angular SPA - artefactos verificados desde main.
+      CustomRules:
+        - Source: '</^[^.]+$|\.(?!(css|gif|ico|jpg|js|png|txt|svg|woff|woff2|ttf|map|json|pdf)$)([^.]+$)/>'
+          Target: /index.html
+          Status: '200'
+      CustomHeaders: !Sub |
+        customHeaders:
+          - pattern: '**'
+            headers:
+              - key: X-Content-Type-Options
+                value: nosniff
+              - key: Referrer-Policy
+                value: no-referrer
+              - key: Content-Security-Policy
+                value: "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self' https://*.execute-api.${AWS::Region}.${AWS::URLSuffix}; img-src 'self' data:; font-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+      Tags: [{Key: Project, Value: PasoClaro}, {Key: Environment, Value: demo}]
+  WebBranch:
+    Type: AWS::Amplify::Branch
+    Properties:
+      AppId: !GetAtt WebApp.AppId
+      BranchName: main
+      Stage: PRODUCTION
+      EnableAutoBuild: false
+      Framework: Angular
+  ProjectBudget:
+    Type: AWS::Budgets::Budget
+    Properties:
+      Budget:
+        BudgetName: !Sub '${AWS::StackName}-monthly'
+        BudgetType: COST
+        TimeUnit: MONTHLY
+        BudgetLimit: {Amount: 10, Unit: USD}
+      NotificationsWithSubscribers:
+        - Notification: {ComparisonOperator: GREATER_THAN, NotificationType: ACTUAL, Threshold: 50, ThresholdType: PERCENTAGE}
+          Subscribers: [{SubscriptionType: EMAIL, Address: !Ref BudgetEmail}]
+        - Notification: {ComparisonOperator: GREATER_THAN, NotificationType: ACTUAL, Threshold: 80, ThresholdType: PERCENTAGE}
+          Subscribers: [{SubscriptionType: EMAIL, Address: !Ref BudgetEmail}]
+        - Notification: {ComparisonOperator: GREATER_THAN, NotificationType: ACTUAL, Threshold: 100, ThresholdType: PERCENTAGE}
+          Subscribers: [{SubscriptionType: EMAIL, Address: !Ref BudgetEmail}]
+Outputs:
+  ApiBaseUrl:
+    Description: Base publica de las seis operaciones; las sesiones requieren Bearer.
+    Value: !Sub 'https://${HttpApi}.execute-api.${AWS::Region}.${AWS::URLSuffix}/api/v1'
+  FrontendUrl:
+    Description: Origen exacto permitido por CORS.
+    Value: !Sub 'https://main.${WebApp.DefaultDomain}'
+  AmplifyAppId:
+    Description: Aplicacion que recibe el ZIP Angular del tag.
+    Value: !GetAtt WebApp.AppId
+  SessionTableName:
+    Description: Tabla de sesiones y control global.
+    Value: !Ref SessionTable
+  PrivateBucketName:
+    Description: Bucket privado de recursos revisados y PDFs versionados.
+    Value: !Ref PrivateBucket
+  ApiFunctionName:
+    Description: Funcion que procesa HTTP API v2.
+    Value: !Ref ApiFunction
+  PublishedRevision:
+    Description: Commit asociado a los artefactos.
+    Value: !Ref SourceRevision
