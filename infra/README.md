@@ -47,5 +47,7 @@ provisionada para la demo.
    y resultados en la feature de evidencia. Nunca modificar directamente main.
 
 El stack deriva el origen web de Amplify y lo comparte con CORS/Lambda.
-El presupuesto configura avisos a 50/80/100%, sin detener automáticamente el gasto.
+El presupuesto cubre el coste total de la cuenta y configura avisos a 50/80/100%,
+sin detener automáticamente el gasto. La cuenta vinculada no permite consultar
+la activación de etiquetas de asignación de costes.
 La tabla y el bucket tienen Retain; una eliminación del stack no promete borrar sus datos.

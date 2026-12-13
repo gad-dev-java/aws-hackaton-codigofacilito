@@ -24,7 +24,7 @@ Modelos y voz de 002/003 siguen sin verificarse.
 | Dictado | Transcribe Streaming, es-US, PCM mono de 16 kHz y signed 16-bit little-endian. |
 | Web | Amplify Hosting para Angular estático y SPA; backend gestionado con SAM. |
 | Observabilidad | CloudWatch, namespace PasoClaro/Demo, logs durante 7 días. |
-| Presupuesto | Objetivo USD 10, alertas reales a 50%, 80% y 100%. |
+| Presupuesto | Objetivo USD 10 sobre el coste total de esta cuenta; alertas a 50%, 80% y 100%. |
 
 La investigación inicial de 002 comprobó disponibilidad publicada en us-east-1 de
 amazon.nova-lite-v1:0. No ofrece structured outputs nativos en la ficha consultada:
@@ -83,6 +83,11 @@ La reserva inicial de 5 no es compatible con la cuota actual: AWS exige mantener
 100 unidades sin reservar. El parámetro UseReservedConcurrency=false omite la
 propiedad, no establece una reserva de cero (que bloquearía la función).
 [Regla oficial](https://docs.aws.amazon.com/lambda/latest/dg/configuration-concurrency.html).
+
+La cuenta es vinculada y ListCostAllocationTags deniega consultar Project. Para que
+el aviso no dependa de una activación administrada por la cuenta pagadora, el
+presupuesto cubre el total de esta cuenta. Las etiquetas Project se conservan en
+los recursos; los avisos no representan un desglose exclusivo del proyecto.
 
 ## 4. Permisos y servicios
 

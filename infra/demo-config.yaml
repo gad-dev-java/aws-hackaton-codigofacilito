@@ -133,9 +133,8 @@ budget:
   currency: USD
   targetAmount: 10
   period: MONTHLY
-  scope: PROJECT_TAG
-  costAllocationTag: Project
-  costAllocationValue: PasoClaro
+  scope: ACCOUNT
+  scopeReason: LINKED_ACCOUNT_COST_TAGS_NOT_ACCESSIBLE
   actualAlertPercentages: [50, 80, 100]
   hardBillingCap: false
   alertsConfigured: false
