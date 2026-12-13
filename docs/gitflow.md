@@ -67,6 +67,9 @@ y se reintegra en develop mediante [PR #13](https://github.com/gad-dev-java/aws-
 con commits de merge y checks aprobados. Tag **v0.1.4**, main **f8b34c64e883d5b4d8ad73e11363235470c51a46**.
 
 El artefacto del tag se publicó en AWS y pasó la verificación pública, migración y
-rendimiento. La evidencia posterior se prepara en feature/001-evidencia-convergencia
-desde develop y conserva el flujo de PR/release para su integración documental.
+rendimiento. La evidencia posterior de feature/001-evidencia-convergencia quedó
+integrada en develop mediante [PR #14](https://github.com/gad-dev-java/aws-hackaton-codigofacilito/pull/14),
+con checks aprobados. La publicación documental se identifica como **v0.1.5** y
+utiliza release/0.1.5 para integrar en main y reintegrar en develop. AWS conserva
+la aplicación verificada **v0.1.4** y su SHA; no se despliega de nuevo por este cierre.
 Las etiquetas previas no se han movido ni reemplazado.
