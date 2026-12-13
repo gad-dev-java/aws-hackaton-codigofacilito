@@ -51,3 +51,12 @@ El presupuesto cubre el coste total de la cuenta y configura avisos a 50/80/100%
 sin detener automáticamente el gasto. La cuenta vinculada no permite consultar
 la activación de etiquetas de asignación de costes.
 La tabla y el bucket tienen Retain; una eliminación del stack no promete borrar sus datos.
+
+## Despliegue comprobado
+
+v0.1.2, us-east-2: [PasoClaro](https://main.d2kvf14s4pkxpo.amplifyapp.com). Salud pública 200; presupuesto y avisos
+configurados, origen CORS exacto y ZIP de Lambda idéntico al artefacto CI.
+[Evidencia y comandos de verificación](../docs/verificacion/001-publicacion.md).
+
+El perfil lambda comprueba el espacio de java.io.tmpdir, no el directorio de código
+/var/task, que es de solo lectura en AWS Lambda.

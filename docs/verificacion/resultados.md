@@ -1,7 +1,9 @@
 # PasoClaro: registro de resultados
 
-Estado al 2026-12-12: **BASE TÉCNICA LOCAL VERIFICADA; RECORRIDO EN IMPLEMENTACIÓN**.
-Las pruebas de nube, accesibilidad y usuarios siguen pendientes.
+Estado al 2026-12-12: **001 IMPLEMENTADA Y VERIFICADA EN AWS (v0.1.2)**.
+La validación manual local de Brave/NVDA fue confirmada por el usuario.
+OCR/IA, voz y la evaluación con voluntarios siguen pendientes para 002/003.
+[Evidencia pública y métricas](001-publicacion.md).
 
 ## Evidencia documental disponible
 
@@ -19,19 +21,19 @@ Las pruebas de nube, accesibilidad y usuarios siguen pendientes.
   Detalle en [quickstart de 001](../../specs/001-formulario-guiado/quickstart.md).
   Son comprobaciones del diseño, sin ejecución de la aplicación ni PDF generado.
 
-## Registro de aplicación por completar
+## Estado actual de la aplicación
 
 | Grupo | Estado | Evidencia |
 |---|---|---|
 | Primer build y compatibilidad de dependencias | PASÓ LOCAL | Maven verify y perfil lambda; Angular build. Véase registro inferior. |
 | Contrato contra backend real | PASÓ LOCAL | 14 solicitudes TCP y validación OpenAPI; prueba HTTP de la historia. |
-| Concurrencia, idempotencia y expiración | PARCIAL | CAS, replay, lease y cuota pasan; expiración pendiente de US2. |
+| Concurrencia, idempotencia y expiración | PASÓ | CAS, replay, lease, cuota, recuperación, revocación y vencimiento con reloj controlado. |
 | OCR, IA y dieciséis documentos | NO EJECUTADO | Fixtures definidos, archivos pendientes. |
 | Polly/Transcribe reales | NO EJECUTADO | Pendiente de acceso e integración. |
-| PDF y descarga por API | PASÓ LOCAL | Seis campos, fuente embebida, máximos y descarga autenticada en dos motores. |
+| PDF y descarga por API | PASÓ LOCAL Y AWS | Seis campos y fuente embebida; descarga HTTP binaria, revisión, autorización y borrado verificados. |
 | Navegadores, teclado y NVDA | PASÓ LOCAL en entornos registrados | Chromium/WebKit automatizados; usuario confirmó Brave/NVDA, teclado y zoom 200%. Teléfono físico no ejecutado. |
 | Tres voluntarios | NO EJECUTADO | Pendiente; no hay cifras de impacto observadas. |
-| URL, repositorio y video final | NO EJECUTADO | Pendiente de publicación. |
+| URL, repositorio y video final | URL Y REPOSITORIO PUBLICADOS | [Demo](https://main.d2kvf14s4pkxpo.amplifyapp.com) y repositorio públicos; video final pendiente del MVP completo. |
 
 Cada entrada de ejecución añadirá fecha, commit, entorno, pasos, esperado, observado,
 estado PASÓ/FALLÓ/NO EJECUTADO y evidencia. Las cifras se obtendrán de esas ejecuciones.
@@ -91,3 +93,11 @@ No hay aún evidencia NVDA ni publicación en AWS.
   recuperación y zoom nativo 200% sin controles ocultos ni anuncios repetidos.
 - CloudFormation/SAM preparado para us-east-2; reserva exclusiva omitida por la
   cuota compartida de 10 aprobada. Publicación todavía pendiente en este registro.
+
+## Publicación 001 — 2026-12-12
+
+v0.1.2 publicada y verificada: 30 comprobaciones funcionales y 24 de recursos AWS.
+CI: Maven verify, 49 Vitest y 22 Playwright aprobados. El PDF público se inspeccionó
+y renderizó; salud 200, recuperación, edición y revocación aprobadas.
+Detalles y latencias en [001-publicacion.md](001-publicacion.md).
+Los apartados anteriores conservan el estado histórico de cada fase.

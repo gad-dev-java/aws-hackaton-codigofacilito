@@ -35,3 +35,22 @@ base documental en main, develop a partir de main y feature/001-formulario-guiad
 a partir de develop. origin apunta a la URL oficial y la autoría Git ya estaba
 configurada en el equipo. No se hizo push en esta etapa.
 La publicación remota y las releases se registrarán con sus identificadores reales.
+
+## Incremento 001
+
+- PR funcional [#1](https://github.com/gad-dev-java/aws-hackaton-codigofacilito/pull/1) a develop.
+- Release 0.1.0: [#2](https://github.com/gad-dev-java/aws-hackaton-codigofacilito/pull/2) a main
+  y [#3](https://github.com/gad-dev-java/aws-hackaton-codigofacilito/pull/3) a develop.
+- v0.1.0 conserva su historia: no fue desplegada porque el CI del tag detectó una
+  carrera de foco en WebKit al editar.
+- Hotfix 0.1.1: [#4](https://github.com/gad-dev-java/aws-hackaton-codigofacilito/pull/4) a main
+  y [#5](https://github.com/gad-dev-java/aws-hackaton-codigofacilito/pull/5) a develop,
+  ambos con checks aprobados y commits de merge.
+- Tag v0.1.1 en main: e82a5f56d7bfdb78bc73bfae2e7175f82ef6d30c.
+- feature/001-evidencia-publicacion se creó desde develop tras la reintegración;
+  registra el despliegue observado. No se ha forzado ni reemplazado ningún tag.
+
+Hotfix de salud 0.1.2: PR #6 a main y #7 a develop, con checks aprobados.
+Tag v0.1.2 en main: 866beea71fc18d233c3d878b84d029907d85e003.
+La evidencia se integra por PR #8 a develop; su publicación documental en main
+utiliza una release posterior y conserva el despliegue AWS en v0.1.2.

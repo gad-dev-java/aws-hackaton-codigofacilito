@@ -1,7 +1,7 @@
 schemaVersion: 1
 profile: demo
 project: PasoClaro
-status: PREPARED_NOT_DEPLOYED
+status: DEPLOYED_VERIFIED
 aws:
   region: us-east-2
   stackName: pasoclaro-demo
@@ -137,7 +137,7 @@ budget:
   scopeReason: LINKED_ACCOUNT_COST_TAGS_NOT_ACCESSIBLE
   actualAlertPercentages: [50, 80, 100]
   hardBillingCap: false
-  alertsConfigured: false
+  alertsConfigured: true
 operations:
   mutationsEnabledByDefault: true
   killSwitchKey: CONTROL#DEMO
