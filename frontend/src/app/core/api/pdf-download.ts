@@ -3,14 +3,7 @@ import { inject, Injectable, OnDestroy } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { ExportResource } from './api.models';
 import { SessionApi } from './session-api';
-
-function blobText(blob:Blob):Promise<string> {
-  if(typeof blob.text==='function') return blob.text();
-  return new Promise((resolve,reject)=>{
-    const reader=new FileReader();reader.onload=()=>resolve(String(reader.result));reader.onerror=()=>reject(reader.error);
-    reader.readAsText(blob);
-  });
-}
+import { blobText } from './blob-text';
 export async function validatePdfResponse(response:HttpResponse<Blob>):Promise<Blob> {
   const blob=response.body;
   const type=(response.headers.get('Content-Type')??blob?.type??'').split(';')[0].trim().toLowerCase();

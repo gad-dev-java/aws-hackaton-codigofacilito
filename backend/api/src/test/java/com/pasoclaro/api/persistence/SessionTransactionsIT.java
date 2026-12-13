@@ -25,6 +25,7 @@ class SessionTransactionsIT {
     @Autowired ExportService exports;
     @Autowired DynamoSessionRepository repository;
     @Autowired IntentSupport intents;
+    @Autowired software.amazon.awssdk.services.dynamodb.DynamoDbClient rawClient;
     @MockitoSpyBean PrivateObjectStore objects;
     @Test void simultaneousRevisionHasOneEffectAndReplayWinsBeforeCas() throws Exception {
         UUID id=sessions.create().session().sessionId();
@@ -79,7 +80,7 @@ class SessionTransactionsIT {
             resume.countDown();
             assertThat(task.get(10,TimeUnit.SECONDS)).isEqualTo(409);
             var state=repository.active(id);
-            assertThat(state.hasCurrentExport()).isFalse();
+            assertThat(state.export()).isNull();
             assertThat(state.revision()).isEqualTo(6);
             assertThat(state.usage().exportGenerations()).isEqualTo(1);
             assertThat(state.answers().get("turno").value()).isEqualTo("manana");
@@ -104,5 +105,26 @@ class SessionTransactionsIT {
         exports.export(id,request,UUID.randomUUID().toString());
         assertThat(repository.active(id).export().exportId()).isEqualTo(current.exportId());
         assertThat(repository.active(id).usage().exportGenerations()).isEqualTo(1);
+    }
+    @Test void legacyPdfIsOutdatedAndRegeneratedWithoutLosingConfirmedAnswers() {
+        UUID id=filled();
+        exports.export(id,new ExportRequest(5L,true),UUID.randomUUID().toString());
+        var before=repository.active(id);
+        var raw=new LinkedHashMap<>(repository.raw(id));
+        var oldExport=new LinkedHashMap<>(raw.get("export").m());
+        oldExport.remove("templateAssetHash");
+        raw.put("export",software.amazon.awssdk.services.dynamodb.model.AttributeValue.fromM(oldExport));
+        rawClient.putItem(b->b.tableName(repository.tableName()).item(raw));
+        assertThat(sessions.get(id).export().status()).isEqualTo("OUTDATED");
+        assertThat(sessions.get(id).progress().currentStep()).isEqualTo("REVIEW");
+        assertThatThrownBy(()->exports.content(id,before.export().exportId()))
+                .isInstanceOfSatisfying(ApiException.class,e->assertThat(e.code()).isEqualTo("EXPORT_OUTDATED"));
+        exports.export(id,new ExportRequest(5L,true),UUID.randomUUID().toString());
+        var after=repository.active(id);
+        assertThat(after.answers()).isEqualTo(before.answers());
+        assertThat(after.revision()).isEqualTo(5);
+        assertThat(after.export().exportId()).isNotEqualTo(before.export().exportId());
+        assertThat(after.usage().exportGenerations()).isEqualTo(2);
+        assertThat(sessions.get(id).export().status()).isEqualTo("READY");
     }
 }

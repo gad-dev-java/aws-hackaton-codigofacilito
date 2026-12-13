@@ -52,9 +52,12 @@ public class GenerateDemoPdf {
                     top -= rows[i];
                 }
                 text(content,font,9,45,75,"Demostración: no constituye una inscripción ni debe contener datos reales.");
+                text(content,font,9,45,56,"Formulario: "+schema.get("templateId")+" / "+schema.get("templateVersion"));
             }
             pdf.getDocumentInformation().setTitle((String)schema.get("title"));
             pdf.getDocumentInformation().setAuthor("PasoClaro");
+            pdf.getDocumentInformation().setCustomMetadataValue("PasoClaroTemplateId",(String)schema.get("templateId"));
+            pdf.getDocumentInformation().setCustomMetadataValue("PasoClaroTemplateVersion",(String)schema.get("templateVersion"));
             pdf.save(base.resolve("form.pdf").toFile());
         }
     }

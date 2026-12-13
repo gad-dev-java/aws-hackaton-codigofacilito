@@ -20,14 +20,15 @@ public class ExportService {
     private final SessionService sessions;
     private final IntentSupport intents;
     private final SessionResponseMapper mapper;
+    private final TemplateRepository templates;
     private final PdfService pdf;
     private final PrivateObjectStore objects;
     private final DemoProperties config;
     private final Clock clock;
     public ExportService(DynamoSessionRepository repository,SessionService sessions,IntentSupport intents,
-            SessionResponseMapper mapper,PdfService pdf,PrivateObjectStore objects,DemoProperties config,Clock clock) {
+            SessionResponseMapper mapper,TemplateRepository templates,PdfService pdf,PrivateObjectStore objects,DemoProperties config,Clock clock) {
         this.repository=repository;this.sessions=sessions;this.intents=intents;this.mapper=mapper;
-        this.pdf=pdf;this.objects=objects;this.config=config;this.clock=clock;
+        this.templates=templates;this.pdf=pdf;this.objects=objects;this.config=config;this.clock=clock;
     }
     public IntentSupport.Reply export(UUID id,ExportRequest request,String rawKey) {
         UUID key=intents.key(rawKey);
@@ -40,11 +41,10 @@ public class ExportService {
             if(existing.isPresent() && "COMPLETED".equals(existing.get().status())) return intents.completed(existing.get());
             sessions.requireMutations();
             if(before.revision()!=request.expectedRevision()) throw ApiException.conflict(before.revision());
-            if(!sessions.snapshot(before).progress().canExport())
-                throw ApiException.of(422,"FORM_INCOMPLETE","Completa las cinco preguntas obligatorias antes de descargar.");
+            validateAnswers(before);
             var now=clock.instant();
             if(existing.isPresent() && existing.get().leaseUntil()>now.getEpochSecond()) throw intents.pending();
-            if(before.hasCurrentExport()) {
+            if(before.hasCurrentExport(templates.pdfAssetHash())) {
                 var completed=intents.success(key,hash,200,mapper.export(before,before.export()),before.expiresAt(),
                         existing.map(IdempotentIntent::generationReserved).orElse(false));
                 try {
@@ -85,7 +85,7 @@ public class ExportService {
                     || current.exportLease().leaseUntil()<=clock.instant().getEpochSecond()) throw intents.pending();
             if(object.sizeBytes()>config.http().binaryResponseMaxBytes()) throw ApiException.unavailable("EXPORT_UNAVAILABLE");
             var export=new Export(lease.exportId(),current.revision(),object.key(),object.versionId(),object.sizeBytes(),
-                    object.sha256(),clock.instant(),Instant.ofEpochSecond(current.expiresAt()),"READY");
+                    object.sha256(),clock.instant(),Instant.ofEpochSecond(current.expiresAt()),"READY",templates.pdfAssetHash());
             var after=sessions.withProgress(current.toBuilder().export(export).exportLease(null).updatedAt(clock.instant()).build());
             var completed=intents.success(key,hash,200,mapper.export(after,export),after.expiresAt(),true);
             repository.transact(List.of(repository.compareAndSet(current,after),
@@ -101,6 +101,24 @@ public class ExportService {
             throw intents.pending();
         } catch(ApiException e) { throw e; }
         catch(Exception e) { throw ApiException.unavailable("EXPORT_UNAVAILABLE"); }
+    }
+    private void validateAnswers(Session session) {
+        var template=templates.template();
+        var errors=new ArrayList<ApiProblem.FieldError>();
+        for(var field:template.fields()) {
+            var answer=session.answers().get(field.id());
+            if(answer==null && !field.required()) continue;
+            var checked=templates.validator().validate(template,field.id(),answer==null?null:answer.value());
+            if(!checked.valid()) {
+                errors.add(new ApiProblem.FieldError(field.id(),"/answers/"+field.id(),checked.code(),checked.message()));
+            } else if(answer==null || !answer.confirmed() || !field.id().equals(answer.fieldId())
+                    || !Objects.equals(checked.value(),answer.value()) || !checked.displayValue().equals(answer.displayValue())) {
+                errors.add(new ApiProblem.FieldError(field.id(),"/answers/"+field.id(),"INCONSISTENT_ANSWER",
+                        "Revisa y confirma esta respuesta antes de generar el PDF."));
+            }
+        }
+        if(!errors.isEmpty()) throw new ApiException(422,"VALIDATION_ERROR",
+                "Revisa las respuestas indicadas antes de generar el PDF.",false,null,null,errors);
     }
     private String intentCondition(Optional<IdempotentIntent> existing) {
         return existing.isEmpty()?"attribute_not_exists(PK)":"#state=:pending AND leaseOwner=:owner AND leaseUntil=:until AND requestHash=:hash";
@@ -120,7 +138,7 @@ public class ExportService {
                 throw ApiException.of(409,"EXPORT_OUTDATED","Este PDF corresponde a una revisión anterior. Genera uno actualizado.");
             throw ApiException.of(404,"EXPORT_NOT_FOUND","No se encontró este documento.");
         }
-        if(!session.hasCurrentExport()) throw ApiException.of(409,"EXPORT_OUTDATED","Revisa las respuestas y genera un PDF actualizado.");
+        if(!session.hasCurrentExport(templates.pdfAssetHash())) throw ApiException.of(409,"EXPORT_OUTDATED","Revisa las respuestas y genera un PDF actualizado.");
         byte[] bytes=objects.read(export.objectKey(),export.versionId());
         var current=repository.active(id);
         if(current.revision()!=export.revision()) throw ApiException.of(409,"EXPORT_OUTDATED","Las respuestas cambiaron. Genera un PDF actualizado.");

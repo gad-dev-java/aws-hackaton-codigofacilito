@@ -52,7 +52,7 @@ public class SessionService {
         return new SessionSnapshotResponse.Created(snapshot(session),issued.token(),"Bearer");
     }
     private PreparedGuide.Reference guideReference() {
-        String key="templates/taller-demo/v1/guide.json";
+        String key=templates.assetPrefix()+"guide.json";
         var object=objects.latest(key).orElseGet(() -> {
             if(settings.dynamodbEndpoint()==null || settings.dynamodbEndpoint().isBlank())
                 throw ApiException.unavailable("DEPENDENCY_UNAVAILABLE");

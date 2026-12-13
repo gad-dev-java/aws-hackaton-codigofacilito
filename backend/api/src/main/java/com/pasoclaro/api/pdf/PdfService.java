@@ -51,6 +51,8 @@ public class PdfService {
             form.setNeedAppearances(false);
             pdf.getDocumentInformation().setCustomMetadataValue("PasoClaroRevision",Long.toString(revision));
             pdf.getDocumentInformation().setCreator("PasoClaro");
+            pdf.getDocumentInformation().setCustomMetadataValue("PasoClaroTemplateId",templates.template().templateId());
+            pdf.getDocumentInformation().setCustomMetadataValue("PasoClaroTemplateVersion",templates.template().templateVersion());
             pdf.save(output);
             byte[] bytes=output.toByteArray();
             if(bytes.length>2*1024*1024) throw new IllegalStateException("PDF demasiado grande");

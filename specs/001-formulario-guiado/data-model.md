@@ -166,6 +166,14 @@ sin recortes ni sustituciones, tamaño mínimo 12 pt en los valores y una sola p
 Se mantiene la revisión en metadatos internos del export; el PDF identifica v1 y
 la simulación y no necesita mostrar el UUID de sesión.
 
+La representación corregida del PDF identifica `taller-demo / v1`. Sus recursos se
+publican en un conjunto inmutable `templates/taller-demo/v1/bundles/<sha256-schema>/`;
+la versión lógica de campos/reglas permanece v1 y los objetos publicados anteriormente
+se conservan. Export.templateAssetHash identifica el PDF base utilizado. Si la huella
+falta en una exportación antigua o difiere de la plantilla actual, el snapshot la
+muestra OUTDATED y exige regenerar, conservando respuestas y revisión. La propiedad
+ausente no se serializa para mantener compatible el CAS de registros previos.
+
 DELETE conserva solo lo necesario para autorizar el reintento y limpiar el prefijo:
 sessionId, tokenHash, accessState REVOKED, revokedAt, expiresAt y cleanupState.
 Elimina respuestas y referencias de contenido del META. Borra filas IDEMP y todas

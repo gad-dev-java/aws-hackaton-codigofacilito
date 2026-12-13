@@ -17,7 +17,9 @@ public class ProgressCalculator {
                 if(field.required()) required++;
             } else if(missing==null) missing=field.id();
         }
-        String step=session.hasCurrentExport()?"RESULT":missing==null?"REVIEW":"FORM";
+        boolean current=session.hasCurrentExport(template.assetHashes().get("form.pdf"));
+        boolean review=missing==null || (required==5 && session.export()!=null);
+        String step=current?"RESULT":review?"REVIEW":"FORM";
         return new Progress(step,step.equals("FORM")?missing:null,confirmed,required,6,5,required==5);
     }
 }

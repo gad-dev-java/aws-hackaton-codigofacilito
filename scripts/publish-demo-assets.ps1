@@ -1,25 +1,37 @@
 param(
     [Parameter(Mandatory)][string]$BucketName,
     [Parameter(Mandatory)][string]$AwsProfile,
+    [Parameter(Mandatory)][string]$AssetDirectory,
+    [ValidateSet('legacy-v1','content-addressed-v1')][string]$Format='content-addressed-v1',
     [string]$Region='us-east-2'
 )
 $ErrorActionPreference='Stop'
 $root=Split-Path $PSScriptRoot -Parent
-& node (Join-Path $PSScriptRoot 'finalize-template-manifest.mjs') --check
-if ($LASTEXITCODE -ne 0) {throw 'Plantilla no verificada.'}
+$source=[IO.Path]::GetFullPath($AssetDirectory)
+$manifest=Get-Content (Join-Path $source 'schema.json') -Raw | ConvertFrom-Json
+$assets=@('form.pdf','guide.json','text-rules.json','fonts/NotoSans-Regular.ttf','fonts/OFL.txt')
+if($manifest.templateId -ne 'taller-demo' -or $manifest.templateVersion -ne 'v1' -or
+    ((@($manifest.assetHashes.psobject.Properties.Name)|Sort-Object) -join '|') -ne (($assets|Sort-Object) -join '|')) {
+    throw 'Identidad o manifiesto de recursos no válido.'
+}
+foreach($asset in $assets) {
+    $actual=(Get-FileHash -LiteralPath (Join-Path $source $asset) -Algorithm SHA256).Hash.ToLowerInvariant()
+    if($actual -ne $manifest.assetHashes.$asset){throw 'Recurso distinto del manifiesto extraído del artefacto.'}
+}
+$bundleHash=(Get-FileHash -LiteralPath (Join-Path $source 'schema.json') -Algorithm SHA256).Hash.ToLowerInvariant()
+$prefix='templates/taller-demo/v1/'
+if($Format -eq 'content-addressed-v1'){$prefix+='bundles/'+$bundleHash+'/'}
 $versioning=& aws s3api get-bucket-versioning --bucket $BucketName --profile $AwsProfile --region $Region --output json
 if ($LASTEXITCODE -ne 0 -or ($versioning|ConvertFrom-Json).Status -ne 'Enabled') {throw 'Se requiere versionado habilitado.'}
-$source=Join-Path $root 'templates/taller-demo/v1'
-$manifest=Get-Content (Join-Path $source 'schema.json') -Raw | ConvertFrom-Json
 $published=@()
-foreach ($asset in @('schema.json') + @($manifest.assetHashes.psobject.Properties.Name)) {
+foreach ($asset in @('schema.json') + $assets) {
     $file=Join-Path $source $asset
-    $key='templates/taller-demo/v1/'+$asset
+    $key=$prefix+$asset
     $sha=(Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash.ToLowerInvariant()
     $headResult=& aws s3api head-object --bucket $BucketName --key $key --profile $AwsProfile --region $Region --output json 2>&1
     if ($LASTEXITCODE -eq 0) {
         $head=($headResult -join [char]10)|ConvertFrom-Json
-        if ($head.Metadata.sha256 -ne $sha) {throw "El recurso publicado es distinto; no se sobrescribe v1: $asset"}
+        if ($head.Metadata.sha256 -ne $sha) {throw "El recurso publicado es distinto; no se sobrescribe: $asset"}
         $version=$head.VersionId
     } else {
         if ("$headResult" -notmatch '404|Not Found|NotFound') {throw "No se pudo verificar el recurso privado: $asset"}
