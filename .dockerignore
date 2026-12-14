@@ -10,3 +10,8 @@
 *.log*
 Dockerfile*
 .dockerignore
+**/build/
+*.class
+*.jar
+**/__pycache__/
+.venv/

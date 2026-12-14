@@ -36,7 +36,8 @@ export class SessionRecovery {
       const pending=this.session.pending();
       if(pending?.kind==='SAVE')return '/responder/'+pending.field;
       if(pending?.kind==='EXPORT')return '/revision';
-      const progress=this.session.snapshot()!.progress;
+      const snapshot=this.session.snapshot()!,progress=snapshot.progress;
+      if(pending?.kind==='UPLOAD' || pending?.kind==='RETRY' || pending?.kind==='EXAMPLE' || progress.currentStep==='PREPARATION')return snapshot.source.document?'/procesando':'/preparar?modo=captura';
       return progress.currentStep==='RESULT'?'/resultado':progress.currentStep==='REVIEW'?'/revision':'/responder/'+progress.currentFieldId;
     } finally {this.busy.set(false);}
   }
@@ -46,6 +47,7 @@ export class SessionRecovery {
     this.deleteError.set(null);
     try {
       await firstValueFrom(this.api.delete(access.sessionId));
+      if(this.session.credentials.access()?.sessionId!==access.sessionId || this.session.credentials.access()?.token!==access.token)return false;
       this.session.credentials.clear();this.session.reset();return true;
     } catch(error) {
       const problem=await problemFrom(error);

@@ -71,7 +71,7 @@ formulario reconocido ni se borran las respuestas previamente confirmadas.
 
 ## 4. Entrada y salida de Bedrock
 
-Se usa Converse con amazon.nova-lite-v1:0 en us-east-1, temperatura 0 y maxTokens=1500.
+Se usa Converse con amazon.nova-lite-v1:0 en us-east-2, temperatura 0 y maxTokens=1500.
 No se usa su capacidad de imagen: OCR y reconocimiento preceden al modelo.
 La temperatura baja no garantiza resultados idénticos.
 
@@ -137,3 +137,12 @@ la primera demostración dependa de una generación sin comprobar.
 Los registros incluyen requestId, estado, duración, modelo, promptVersion,
 cacheHit y tokens informados por el servicio. No incluyen texto OCR, instrucciones
 recibidas de usuarios, respuestas, audio, firmas ni el cuerpo completo del modelo.
+
+### Actualización de implementación002 — 2026-12-13
+
+La base001 está publicada; el diseño002 se implementa en su rama feature. Prevalecen
+us-east-2, cuota Lambda compartida de10 sin reserva en ambas funciones y presupuesto
+existente ACCOUNT/USD10. Dos slots lógicos no reservan capacidad Lambda. No se han
+comprobado todavía OCR/IA reales en la cuenta. Versiones/BOM son los de los manifiestos
+vigentes, no una instalación nueva; el worker incorpora solo las dependencias del
+plan002. Las observaciones históricas anteriores no acreditan ejecución de002.

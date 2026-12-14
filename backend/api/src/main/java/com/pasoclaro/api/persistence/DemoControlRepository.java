@@ -24,7 +24,19 @@ public class DemoControlRepository {
         var item = client.getItem(b -> b.tableName(table).key(KEY).consistentRead(true)).item();
         if (item.isEmpty()) throw ApiException.unavailable("DEMO_UNAVAILABLE");
         return new DemoControl(Boolean.TRUE.equals(item.get("enabled").bool()),
-                Long.parseLong(item.get("sessionsCreated").n()));
+                Long.parseLong(item.get("sessionsCreated").n()),number(item,"analysisAttempts"),number(item,"bedrockInvocations"));
+    }
+    private long number(Map<String,AttributeValue> item,String field) {
+        return item.containsKey(field)?Long.parseLong(item.get(field).n()):0;
+    }
+    public TransactWriteItem reserveAnalysis(){return reserve("analysisAttempts",config.limits().cumulativeDemo().maxAnalysisAttempts());}
+    public TransactWriteItem reserveBedrock(){return reserve("bedrockInvocations",config.limits().cumulativeDemo().maxBedrockInvocations());}
+    private TransactWriteItem reserve(String field,int maximum) {
+        return TransactWriteItem.builder().update(b->b.tableName(table).key(KEY)
+            .updateExpression("SET #counter=if_not_exists(#counter,:zero)+:one")
+            .conditionExpression("enabled=:yes AND (attribute_not_exists(#counter) OR #counter<:max)")
+            .expressionAttributeNames(Map.of("#counter",field))
+            .expressionAttributeValues(Map.of(":zero",value(0),":one",value(1),":yes",value(true),":max",value(maximum)))).build();
     }
     public TransactWriteItem reserveSession() {
         return TransactWriteItem.builder().update(b -> b.tableName(table).key(KEY)

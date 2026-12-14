@@ -1,0 +1,4 @@
+spring:
+  main:
+    web-application-type: none
+# Test doubles are provided only by test classes, never from a request or runtime bean.

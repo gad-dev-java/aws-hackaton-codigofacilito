@@ -1,6 +1,7 @@
 package com.pasoclaro.api.web.dto;
 
 import com.pasoclaro.common.form.FormField;
+import com.pasoclaro.common.document.DocumentSummary;
 import com.pasoclaro.common.form.PreparedGuide;
 import com.pasoclaro.common.session.Answer;
 import java.time.Instant;
@@ -18,7 +19,7 @@ public record SessionSnapshotResponse(
     public record FormDefinition(
             String templateId, String templateVersion, String title, String language,
             int pageCount, String demoNotice, List<FormField> fields) {}
-    public record InputSource(String mode, Object document) {}
+    public record InputSource(String mode, DocumentSummary document) {}
     public record Guide(String status, String origin, UUID documentId, List<PreparedGuide.Item> items) {}
     public record Progress(
             String currentStep, String currentFieldId, int confirmedCount,

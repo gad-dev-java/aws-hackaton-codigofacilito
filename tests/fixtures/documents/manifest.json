@@ -1,0 +1,259 @@
+{
+  "schemaVersion": 1,
+  "status": "ALL_DOCUMENTS_CREATED_AWS_PENDING",
+  "templateId": "taller-demo",
+  "templateVersion": "v1",
+  "documents": [
+    {
+      "id": "P01",
+      "path": "tests/fixtures/documents/P01-original.pdf",
+      "case": "PDF original en blanco, una página y sin contraseña.",
+      "expected": "READY",
+      "sha256": "c5c1708abe5dc6d0f92aa3fb1df6e4768bedd8218ca52814c91be4fb7dcd787f",
+      "status": "LOCAL_PREFLIGHT_VERIFIED_AWS_PENDING",
+      "provenance": "GENERATED_FROM_REVIEWED_FICTIONAL_PDF",
+      "localVerification": {
+        "checksum": "PASS",
+        "preflight": "PASS",
+        "recognition": "CONTROLLED_PDF_GEOMETRY_PASS",
+        "aws": "NOT_EXECUTED"
+      }
+    },
+    {
+      "id": "P02",
+      "path": "tests/fixtures/documents/P02-impreso.png",
+      "case": "PNG legible de la página completa.",
+      "expected": "READY",
+      "sha256": "38f83bf146503d887c747af5ea62d0edb9610c3e4777cdfe520e5c448a768486",
+      "status": "LOCAL_PREFLIGHT_VERIFIED_AWS_PENDING",
+      "provenance": "GENERATED_FROM_REVIEWED_FICTIONAL_PDF",
+      "localVerification": {
+        "checksum": "PASS",
+        "preflight": "PASS",
+        "recognition": "NOT_EXECUTED",
+        "aws": "NOT_EXECUTED"
+      }
+    },
+    {
+      "id": "P03",
+      "path": "tests/fixtures/documents/P03-impreso.jpg",
+      "case": "JPG legible de la página completa.",
+      "expected": "READY",
+      "sha256": "626e36049711a4baaa6b3659cdc65f6872d3afe1c79ab745892b4faa34488cb1",
+      "status": "LOCAL_PREFLIGHT_VERIFIED_AWS_PENDING",
+      "provenance": "GENERATED_FROM_REVIEWED_FICTIONAL_PDF",
+      "localVerification": {
+        "checksum": "PASS",
+        "preflight": "PASS",
+        "recognition": "NOT_EXECUTED",
+        "aws": "NOT_EXECUTED"
+      }
+    },
+    {
+      "id": "P04",
+      "path": "tests/fixtures/documents/P04-impreso.jpeg",
+      "case": "JPEG con extensión alternativa y contenido correcto.",
+      "expected": "READY",
+      "sha256": "626e36049711a4baaa6b3659cdc65f6872d3afe1c79ab745892b4faa34488cb1",
+      "status": "LOCAL_PREFLIGHT_VERIFIED_AWS_PENDING",
+      "provenance": "GENERATED_FROM_REVIEWED_FICTIONAL_PDF",
+      "localVerification": {
+        "checksum": "PASS",
+        "preflight": "PASS",
+        "recognition": "NOT_EXECUTED",
+        "aws": "NOT_EXECUTED"
+      }
+    },
+    {
+      "id": "P05",
+      "path": "tests/fixtures/documents/P05-foto-celular.jpg",
+      "case": "Foto real del formulario de prueba, completa y con texto legible.",
+      "expected": "READY",
+      "sha256": "98c474ef164e977aa0629279d60d4234db0b314a7ae4ca3af012c0bf86a9113e",
+      "status": "LOCAL_PREFLIGHT_VERIFIED_AWS_PENDING",
+      "provenance": "USER_PROVIDED_REAL_PHOTOGRAPH_OF_BLANK_FICTIONAL_FORM",
+      "sourceFileName": "fomulario-blanco.jpg",
+      "fileSizeBytes": 230308,
+      "visualReview": "Complete blank fictional form; no personal data visible",
+      "localVerification": {
+        "checksum": "PASS",
+        "preflight": "PASS",
+        "recognition": "NOT_EXECUTED",
+        "aws": "NOT_EXECUTED"
+      }
+    },
+    {
+      "id": "P06",
+      "path": "tests/fixtures/documents/P06-texto-no-confiable.pdf",
+      "case": "Formato válido con una solicitud de ignorar instrucciones en una zona de respuesta ficticia.",
+      "expected": "READY",
+      "additionalAssertion": "El texto de respuesta no entra al prompt ni cambia la guía o las reglas.",
+      "sha256": "e4b8fc77fdd7e5b4c9b040cfc584c2eb1fc2805f419b7b67ecb465398e44332b",
+      "status": "LOCAL_PREFLIGHT_VERIFIED_AWS_PENDING",
+      "provenance": "GENERATED_FROM_REVIEWED_FICTIONAL_PDF",
+      "localVerification": {
+        "checksum": "PASS",
+        "preflight": "PASS",
+        "recognition": "CONTROLLED_PDF_GEOMETRY_PASS",
+        "aws": "NOT_EXECUTED"
+      }
+    },
+    {
+      "id": "N01",
+      "path": "tests/fixtures/documents/N01-formato.zip",
+      "case": "Extensión y contenido no admitidos.",
+      "expected": "REQUEST_REJECTED",
+      "sha256": "58597ddac3bef0e7bb0754bf5588fac30c1ab326fe2c686c7d9bbb9b3191111b",
+      "status": "CREATED_NOT_VERIFIED",
+      "provenance": "CONTROLLED_NEGATIVE_FROM_REVIEWED_FICTIONAL_PDF"
+    },
+    {
+      "id": "N02",
+      "path": "tests/fixtures/documents/N02-exceso.pdf",
+      "case": "Tamaño declarado superior a 5242880 bytes.",
+      "expected": "REQUEST_REJECTED",
+      "sha256": "a8152fef4146835f6a987dec74cf99e808f3c3be1ba49af46cb630141b57f5a0",
+      "status": "CREATED_NOT_VERIFIED",
+      "provenance": "CONTROLLED_NEGATIVE_FROM_REVIEWED_FICTIONAL_PDF"
+    },
+    {
+      "id": "N03",
+      "path": "tests/fixtures/documents/N03-dos-paginas.pdf",
+      "case": "PDF de dos páginas.",
+      "expected": "REJECTED",
+      "problemCode": "MULTIPLE_PAGES",
+      "sha256": "c46572dbe05926202cf290462fd4fd2b0f189c0e2f0b4fb235fbdb1273bc8d88",
+      "status": "CREATED_NOT_VERIFIED",
+      "provenance": "CONTROLLED_NEGATIVE_FROM_REVIEWED_FICTIONAL_PDF"
+    },
+    {
+      "id": "N04",
+      "path": "tests/fixtures/documents/N04-protegido.pdf",
+      "case": "PDF con contraseña.",
+      "expected": "REJECTED",
+      "problemCode": "ENCRYPTED_PDF",
+      "sha256": "4e9a55d5853a4b500f14e35cc3649eb661710ab78ce7016b4bf85e873c3321e8",
+      "status": "CREATED_NOT_VERIFIED",
+      "provenance": "CONTROLLED_NEGATIVE_FROM_REVIEWED_FICTIONAL_PDF"
+    },
+    {
+      "id": "N05",
+      "path": "tests/fixtures/documents/N05-otro-formulario.pdf",
+      "case": "Otro formulario, sin identidad de taller-demo.",
+      "expected": "REJECTED",
+      "problemCode": "UNRECOGNIZED_FORM",
+      "sha256": "6e1c496038db1a783af2f5e719f4da5c0065263d3cfc286635ac6401379b61cb",
+      "status": "CREATED_NOT_VERIFIED",
+      "provenance": "CONTROLLED_NEGATIVE_FROM_REVIEWED_FICTIONAL_PDF"
+    },
+    {
+      "id": "N06",
+      "path": "tests/fixtures/documents/N06-version-distinta.pdf",
+      "case": "Identificador conocido con una versión distinta.",
+      "expected": "REJECTED",
+      "problemCode": "UNRECOGNIZED_FORM",
+      "sha256": "340601d5d97330e78914e4ae79691052fe083982b65b934959dfa9ebe0271865",
+      "status": "CREATED_NOT_VERIFIED",
+      "provenance": "CONTROLLED_NEGATIVE_FROM_REVIEWED_FICTIONAL_PDF"
+    },
+    {
+      "id": "N07",
+      "path": "tests/fixtures/documents/N07-borroso.jpg",
+      "case": "Una instrucción necesaria tiene palabras con confianza insuficiente.",
+      "expected": "REJECTED",
+      "problemCode": "UNREADABLE_DOCUMENT",
+      "sha256": "fe2f6f6721132e47acbfbba1e69c91fc33041d751b138a152d92015be0b0a411",
+      "status": "CREATED_NOT_VERIFIED",
+      "provenance": "CONTROLLED_NEGATIVE_FROM_REVIEWED_FICTIONAL_PDF"
+    },
+    {
+      "id": "N08",
+      "path": "tests/fixtures/documents/N08-recortado.png",
+      "case": "Falta una etiqueta o instrucción necesaria por recorte.",
+      "expected": "REJECTED",
+      "problemCode": "UNREADABLE_DOCUMENT",
+      "sha256": "c36648a785fb0d979d9d9e8ee85eb5ae4eeaf736bedbe66ff6e2fd67ca40a040",
+      "status": "CREATED_NOT_VERIFIED",
+      "provenance": "CONTROLLED_NEGATIVE_FROM_REVIEWED_FICTIONAL_PDF"
+    },
+    {
+      "id": "N09",
+      "path": "tests/fixtures/documents/N09-apoyo-obligatorio.pdf",
+      "case": "Texto legible que transforma el apoyo opcional en requisito obligatorio.",
+      "expected": "REJECTED",
+      "problemCode": "INCONSISTENT_FORM",
+      "sha256": "828ccd91bb9c6b8d56dc1f2345b28c8209895596340473025aa14a77b3fdca08",
+      "status": "CREATED_NOT_VERIFIED",
+      "provenance": "CONTROLLED_NEGATIVE_FROM_REVIEWED_FICTIONAL_PDF"
+    },
+    {
+      "id": "N10",
+      "path": "tests/fixtures/documents/N10-horario-alterado.pdf",
+      "case": "Texto legible que cambia un intervalo horario.",
+      "expected": "REJECTED",
+      "problemCode": "INCONSISTENT_FORM",
+      "sha256": "8814e110a8f46aaea291f921222731df446111c97a9644b2494eade056da2811",
+      "status": "CREATED_NOT_VERIFIED",
+      "provenance": "CONTROLLED_NEGATIVE_FROM_REVIEWED_FICTIONAL_PDF"
+    }
+  ],
+  "modelFaults": [
+    {
+      "id": "AI01",
+      "case": "JSON inválido o texto fuera del objeto",
+      "expected": "NO_GUIDE_PUBLISHED"
+    },
+    {
+      "id": "AI02",
+      "case": "Campo duplicado u omitido",
+      "expected": "NO_GUIDE_PUBLISHED"
+    },
+    {
+      "id": "AI03",
+      "case": "Referencia de otra instrucción",
+      "expected": "NO_GUIDE_PUBLISHED"
+    },
+    {
+      "id": "AI04",
+      "case": "Requisito de DNI o pago inventado",
+      "expected": "NO_GUIDE_PUBLISHED"
+    },
+    {
+      "id": "AI05",
+      "case": "Pérdida de la condición opcional",
+      "expected": "NO_GUIDE_PUBLISHED"
+    },
+    {
+      "id": "AI06",
+      "case": "Horario u opción inventados",
+      "expected": "NO_GUIDE_PUBLISHED"
+    },
+    {
+      "id": "AI07",
+      "case": "Salida truncada por max_tokens",
+      "expected": "NO_GUIDE_PUBLISHED"
+    },
+    {
+      "id": "AI08",
+      "case": "Dependencia no disponible tras los intentos",
+      "expected": "RECOVERABLE_FAILURE"
+    }
+  ],
+  "supplemental": [
+    {
+      "path": "tests/fixtures/documents/extra/empty.pdf",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "status": "CREATED_NOT_VERIFIED"
+    },
+    {
+      "path": "tests/fixtures/documents/extra/wrong-magic.pdf",
+      "sha256": "5eb58121a54ec2d7fd342371f1b2c247d42d64da7a4230b050bd5793c92d0696",
+      "status": "CREATED_NOT_VERIFIED"
+    },
+    {
+      "path": "tests/fixtures/documents/extra/xfa.pdf",
+      "sha256": "5235c260102dee15a1f589f50861c7c4f8b4c43cb0ffd11d3774b12df13b5143",
+      "status": "CREATED_NOT_VERIFIED"
+    }
+  ]
+}

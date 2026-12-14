@@ -1,7 +1,8 @@
 # PasoClaro: catálogo de dependencias
 
-Estado: definición técnica revisada el 2026-12-12. Los manifiestos de la aplicación
-todavía no están creados. Las versiones y los artefactos publicados se comprobaron
+Estado: manifiestos001 implementados y verificados; módulo worker002 incorporado
+el2026-12-13. El primer package de tres módulos aprobó; el gate de runtime del worker
+se comprueba por separado. Las versiones y los artefactos publicados se comprobaron
 mediante documentación oficial, Maven Central y npm; la ejecución conjunta se
 verificará con el primer build.
 
@@ -253,3 +254,32 @@ La división vigente corresponde a [001 Formulario guiado](specs/001-formulario-
 - Angular y versiones: https://angular.dev/reference/versions
 - Angular 21: https://blog.angular.dev/announcing-angular-v21-57946c34f14b
 - Compatibilidad de build: https://registry.npmjs.org/@angular%2fbuild/21.2.33
+
+### Actualización de implementación002 — 2026-12-13
+
+La base001 está publicada; el diseño002 se implementa en su rama feature. Prevalecen
+us-east-2, cuota Lambda compartida de10 sin reserva en ambas funciones y presupuesto
+existente ACCOUNT/USD10. Dos slots lógicos no reservan capacidad Lambda. No se han
+comprobado todavía OCR/IA reales en la cuenta. Versiones/BOM son los de los manifiestos
+vigentes, no una instalación nueva; el worker incorpora solo las dependencias del
+plan002. Las observaciones históricas anteriores no acreditan ejecución de002.
+
+### Dependencias explícitas del runtime worker002
+
+El gate del ZIP detectó ausencia de Context/RequestStreamHandler. El POM publicado
+FunctionAdapter5.0.6 marca core/serialization como provided: no llegan transitivamente.
+Se declaran worker aws-lambda-java-core1.4.0 (la misma versión resuelta en API001)
+y aws-lambda-java-serialization1.4.1 (la esperada por el adaptador) para el handler
+raw y la conversión S3/fechas. No son el SDK administrativoJava1. Se excluye el
+starter-webflux transitivo: el worker es no web y no necesita servidor ReactorNetty.
+La compatibilidad se acredita con el probe desde ZIP, no solo con package.
+
+### Pruebas integradas002 entre ejecutables
+
+API depende de worker y su test-jar solo con scope test y exclusión de todas sus
+dependencias transitivas. Los SDK Textract/Bedrock y eventosLambda que necesita
+CaptureJourneyIT se declaran también solo para test. Esto permite HTTP real con
+DynamoDB Local y pipeline real de código, sustituyendo únicamente servicios externos.
+El ZIP del API no incorpora worker, el adaptador Function AWS del worker, Textract ni Bedrock por estas pruebas. Conserva spring-cloud-function-serverless-web requerido por su adaptador HTTP existente.
+El reactor ordena common→worker→api; worker nunca depende de api.
+El test-jar se adjunta en process-test-classes y no se publica como Lambda.

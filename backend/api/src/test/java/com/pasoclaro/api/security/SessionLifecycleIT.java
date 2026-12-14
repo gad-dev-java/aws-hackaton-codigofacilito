@@ -52,7 +52,7 @@ class SessionLifecycleIT {
         String route="/api/v1/sessions/"+id,token="Bearer "+created.accessToken();
         mvc.perform(delete(route).header("Authorization",token)).andExpect(status().isNoContent()).andExpect(content().string(""));
         assertThat(repository.raw(id).keySet()).containsExactlyInAnyOrder("PK","SK","sessionId","tokenHash",
-                "accessState","revokedAt","expiresAt","cleanupState");
+                "accessState","revokedAt","expiresAt","cleanupState","cleanupNotBefore","stateVersion");
         assertThat(repository.raw(id).get("cleanupState").s()).isEqualTo("PARTIAL");
         mvc.perform(get(route).header("Authorization",token)).andExpect(status().isGone())
                 .andExpect(jsonPath("$.code").value("SESSION_REVOKED")).andExpect(jsonPath("$.answers").doesNotExist());
@@ -62,6 +62,9 @@ class SessionLifecycleIT {
         mvc.perform(get(route+"/exports/"+UUID.randomUUID()+"/content").header("Authorization",token)).andExpect(status().isGone());
         doCallRealMethod().when(objects).deleteVersions(eq("exports/"+id+"/"),any(Instant.class));
         when(clock.instant()).thenReturn(start.plusSeconds(36));
+        mvc.perform(delete(route).header("Authorization",token)).andExpect(status().isNoContent());
+        assertThat(repository.raw(id).get("cleanupState").s()).isEqualTo("PARTIAL");
+        when(clock.instant()).thenReturn(start.plusSeconds(110));
         mvc.perform(delete(route).header("Authorization",token)).andExpect(status().isNoContent());
         assertThat(repository.raw(id).get("cleanupState").s()).isEqualTo("COMPLETE");
         assertThat(objects.latest("exports/"+id+"/test.pdf")).isEmpty();

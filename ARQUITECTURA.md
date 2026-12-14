@@ -95,7 +95,7 @@ El catálogo de dependencias, su alcance por módulo y las convenciones de Lombo
 | S3 | Un bucket privado con prefijos separados | Almacena entradas, configuración, guías, audios y exportaciones. |
 | DynamoDB | Una tabla `pasoclaro-sessions` | Guarda el avance y las respuestas confirmadas. |
 | Textract | Invocaciones de análisis de documentos | Extrae texto y campos de la página recibida. |
-| Bedrock | Converse con amazon.nova-lite-v1:0 en us-east-1 | Simplifica instrucciones con referencias y salida JSON validada. |
+| Bedrock | Converse con amazon.nova-lite-v1:0 en us-east-2 | Simplifica instrucciones con referencias y salida JSON validada. |
 | Polly | Lupe, neural, es-US | Permite escuchar las instrucciones y revisar respuestas por audio. |
 | Transcribe | Sesiones de transcripción de voz en español | Convierte el dictado de cada campo en texto. |
 | IAM | Un rol de ejecución por función y permisos para eventos | Autoriza solamente las operaciones necesarias. |
@@ -357,7 +357,7 @@ Repositorio remoto oficial: [gad-dev-java/aws-hackaton-codigofacilito](https://g
   con el nombre del repositorio remoto.
 
 La URL fue proporcionada por el responsable del proyecto. Git local, el remoto
-`origin` y las ramas siguen pendientes de configuración; no se han publicado cambios.
+`origin` y Gitflow están configurados; las publicaciones001 se registran en docs/gitflow.md.002 se implementa en su feature, todavía sin publicar.
 
 ```text
 hackaton-cf-aws/
@@ -485,3 +485,12 @@ Antes de desplegar se fijarán la región, el identificador de modelo y la voz a
 - AWS SDK for Java 2.x: https://docs.aws.amazon.com/sdk-for-java/latest/developer-guide/home.html
 - Apache PDFBox: https://pdfbox.apache.org/
 - Formularios accesibles W3C: https://www.w3.org/WAI/tutorials/forms/
+
+### Actualización de implementación002 — 2026-12-13
+
+La base001 está publicada; el diseño002 se implementa en su rama feature. Prevalecen
+us-east-2, cuota Lambda compartida de10 sin reserva en ambas funciones y presupuesto
+existente ACCOUNT/USD10. Dos slots lógicos no reservan capacidad Lambda. No se han
+comprobado todavía OCR/IA reales en la cuenta. Versiones/BOM son los de los manifiestos
+vigentes, no una instalación nueva; el worker incorpora solo las dependencias del
+plan002. Las observaciones históricas anteriores no acreditan ejecución de002.

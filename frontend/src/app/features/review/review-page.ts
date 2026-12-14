@@ -19,7 +19,7 @@ export class ReviewPage implements AfterViewInit {
   }
   isDraft(id:FieldId):boolean {return Object.hasOwn(this.session.drafts(),id);}
   async finish():Promise<void> {
-    if(!this.reviewed() || this.session.hasDrafts() || this.session.pending())return;
+    if(!this.reviewed() || this.session.hasDrafts() || this.session.pending() || !this.session.guideReady())return;
     if(await this.session.export())await this.router.navigateByUrl('/resultado');
     else this.operationFailed();
   }

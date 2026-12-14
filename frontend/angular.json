@@ -52,6 +52,11 @@
                 "glob": "**/*",
                 "input": ".generated/templates",
                 "output": "assets/templates"
+              },
+              {
+                "glob": "source-revision.txt",
+                "input": ".generated",
+                "output": "assets"
               }
             ],
             "styles": [

@@ -1,3 +1,44 @@
+@if(capture()) {
+  <a routerLink="/" class="back-link">← Volver al inicio</a>
+  <section class="two-column">
+    <div>
+      <p class="eyebrow">Tu captura, paso a paso</p>
+      <h1 tabindex="-1">Sube el formulario de prueba.</h1>
+      <p class="lead">Prepararemos una explicación sencilla de cada pregunta antes de que respondas.</p>
+      <p class="notice">Solo se admite la inscripción ficticia a talleres de Villa Ejemplo, versión v1. Usa la hoja en blanco o datos inventados.</p>
+      <p><a href="/assets/templates/taller-demo/v1/form.pdf" download="formulario-taller-demo-v1.pdf">Descargar la plantilla en blanco (PDF)</a></p>
+      <label class="field-label" for="document-file">Elegir o cambiar archivo</label>
+      <input id="document-file" class="field-input" type="file" accept=".jpg,.jpeg,.png,.pdf"
+        [disabled]="session.busy() || !!session.pending()" [attr.aria-invalid]="!!session.fileError()"
+        aria-describedby="document-help document-error" (change)="select($event)">
+      <p id="document-help" class="small">JPG, JPEG, PNG o PDF de una página sin contraseña. Máximo 5 MiB (5 242 880 bytes). Captura la página completa, en español y con texto legible.</p>
+      <p id="document-error" class="error">{{session.fileError()}}</p>
+      @if(session.selectedFile(); as file) {
+        <p>Archivo elegido: <strong>{{file.name}}</strong> · {{fileSize()}}</p>
+      }
+      @if(session.busy()) {
+        <p role="status">Subiendo archivo. Espera la confirmación.</p>
+        <progress aria-label="Subida en curso"></progress>
+      }
+      <app-operation-status [showBusy]="false" (confirmed)="afterAuthorization()" (failed)="operationFailed()" />
+      <div class="actions">
+        <button class="button" [disabled]="session.busy() || !!session.pending() || session.accessChanged() || !session.selectedFile() || !!session.fileError()" (click)="analyze()">Analizar formulario</button>
+        <button class="button-secondary" [disabled]="session.busy() || !!session.pending()" (click)="showExample()">Usar el ejemplo</button>
+      </div>
+      <p class="small">Puedes solicitar hasta tres análisis por avance. Una nueva captura consume un intento; tus respuestas confirmadas se conservan.</p>
+      <p class="small muted">Recibir el archivo es el primer paso. Después comprobaremos si podemos reconocerlo.</p>
+    </div>
+    <aside class="card">
+      <h2>Conservas el control</h2>
+      <ul class="simple-steps">
+        <li>No importamos respuestas escritas en el archivo.</li>
+        <li>Solo se guarda lo que confirmas en las preguntas.</li>
+        <li>Una captura nueva conserva tus respuestas confirmadas.</li>
+        <li>El avance se conserva durante 24 horas desde que comienzas.</li>
+      </ul>
+    </aside>
+  </section>
+} @else {
 <a routerLink="/" class="back-link">← Volver al inicio</a>
 <section class="two-column">
   <div>
@@ -25,3 +66,6 @@
     <p class="small muted">Plantilla de prueba · taller-demo / v1</p>
   </aside>
 </section>
+
+  <div class="actions"><button class="button-secondary" [disabled]="session.busy() || !!session.pending()" (click)="showCapture()">Subir el formulario</button></div>
+}

@@ -17,7 +17,7 @@ Son límites definidos, pendientes de implementar y medir; no son cuotas ya apli
 | Binarios API | Hasta 2 MiB por PDF o audio. |
 | JSON de solicitud | Hasta 16 KiB, además de los límites de cada esquema. |
 | API Gateway | Objetivo de throttling: 5 solicitudes/s y ráfaga 10. No es una cuota financiera exacta. |
-| Lambda | API: reserva 5 y timeout 25 s. Worker: reserva 2 y timeout 90 s. |
+| Lambda | API: cuota compartida y timeout25s. Worker: cuota compartida y timeout90s; dos slots lógicos. |
 | Firmas | Subida y conexión Transcribe: hasta 60 s, limitadas por sesión/credenciales. |
 | Acceso a audio | Hasta cinco minutos, limitado por el vencimiento de la sesión. |
 | Polling | Cada 2 s, una consulta en vuelo; informar espera después de 120 s. |
@@ -89,7 +89,7 @@ Objetivo mensual del proyecto: USD 10. Alertas reales al 50%, 80% y 100%, equiva
 a USD 5, 8 y 10. No se crea una suscripción ni se envían correos en esta fase.
 BudgetEmail se suministrará por el responsable al configurar las alertas.
 
-El presupuesto se filtra por etiqueta Project=PasoClaro. La asignación de costos debe
+El presupuesto existente cubre ACCOUNT; las etiquetas Project=PasoClaro se conservan. La asignación de costos debe
 estar activa; el desfase de etiquetas/facturación debe registrarse. El presupuesto es
 de seguimiento, no un cierre exacto de gasto. AWS documenta actualizaciones diferidas.
 [AWS Budgets](https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-managing-costs.html).
@@ -113,3 +113,12 @@ La URL se conserva accesible durante la revisión del hackathon. Después del an
 se revisa el consumo y se decide el retiro; no se programa una eliminación que pueda
 dejar al jurado sin demo. Retirar el stack requiere identificar datos que se retienen,
 incluidas versiones S3, y comprobar que la factura no sigue creciendo.
+
+### Actualización de implementación002 — 2026-12-13
+
+La base001 está publicada; el diseño002 se implementa en su rama feature. Prevalecen
+us-east-2, cuota Lambda compartida de10 sin reserva en ambas funciones y presupuesto
+existente ACCOUNT/USD10. Dos slots lógicos no reservan capacidad Lambda. No se han
+comprobado todavía OCR/IA reales en la cuenta. Versiones/BOM son los de los manifiestos
+vigentes, no una instalación nueva; el worker incorpora solo las dependencias del
+plan002. Las observaciones históricas anteriores no acreditan ejecución de002.

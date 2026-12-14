@@ -90,5 +90,77 @@ class ReleaseArtifactTest(unittest.TestCase):
             release.inspect(self.directory, "b" * 40)
 
 
+class PipelineArtifactTest(unittest.TestCase):
+    def setUp(self):
+        self.temporary=tempfile.TemporaryDirectory();self.addCleanup(self.temporary.cleanup)
+        self.directory=Path(self.temporary.name)/"pipeline";self.directory.mkdir();self.revision="a"*40
+        self.assets={name:(ROOT/"templates/taller-demo/v1"/name).read_bytes() for name in release.ASSETS|{"schema.json","recognition-profile.json"}}
+        self.pack()
+    def zip(self,files):
+        data=io.BytesIO()
+        with zipfile.ZipFile(data,"w",zipfile.ZIP_DEFLATED) as z:
+            for name,content in files.items():z.writestr(name,content)
+        return data.getvalue()
+    def pack(self,kind="CI",wrong_revision=False,changed_common=False,changed_prompt=False,missing_tool=False):
+        common=self.zip({release.RESOURCE_ROOT+name:data for name,data in self.assets.items()})
+        shared_paths={"promptSha256":("prompts/guia-formulario-v1.md",(ROOT/"prompts/guia-formulario-v1.md").read_bytes()),
+            "guideSchemaSha256":("contracts/bedrock-guide.schema.json",(ROOT/"contracts/bedrock-guide.schema.json").read_bytes()),
+            "demoConfigSha256":("demo-config.yaml",(ROOT/"infra/demo-config.yaml").read_bytes())}
+        base={name:data for name,data in shared_paths.values()}
+        api={**base,"source-revision.txt":self.revision.encode(),"lib/common-test.jar":common,
+            "template-assets-format.txt":release.FORMAT.encode(),"com/pasoclaro/api/config/StreamLambdaHandler.class":b"fixture"}
+        worker={**base,"source-revision.txt":("b"*40 if wrong_revision else self.revision).encode(),
+            "lib/common-test.jar":common+(b"other-build" if changed_common else b""),
+            "lib/spring-cloud-function-adapter-aws-test.jar":b"fixture","com/pasoclaro/worker/WorkerApplication.class":b"fixture"}
+        if changed_prompt:worker["prompts/guia-formulario-v1.md"]=b"different prompt"
+        for name,content in {"pasoclaro-api-lambda.zip":self.zip(api),"pasoclaro-worker-lambda.zip":self.zip(worker),
+            "source-revision.txt":self.revision.encode(),"template.yaml":b"Resources: {}"}.items():(self.directory/name).write_bytes(content)
+        web={"assets/"+release.RESOURCE_ROOT+name:data for name,data in self.assets.items()};web["assets/source-revision.txt"]=self.revision.encode()
+        (self.directory/"frontend.zip").write_bytes(self.zip(web))
+        hashes={name:release.sha((self.directory/name).read_bytes()) for name in release.FILES_002-{"release-manifest.json","verification-tools.zip"}}
+        required={"classes/PrepareDemoGuide.class","scripts/PrepareDemoGuide.java","scripts/verify-document-services.ps1",
+            "scripts/smoke-documents.mjs","scripts/document-toolkit.mjs","scripts/document-fault-probe.mjs",
+            "scripts/performance-documents.mjs","scripts/performance-public.mjs","scripts/verify-document-security.ps1",
+            "scripts/document-security.mjs","scripts/verify-document-infrastructure.ps1","scripts/document-deployment-audit.mjs",
+            "scripts/verify-aws-deployment.ps1","scripts/publish-release.ps1","scripts/resolve-deployment-parameters.ps1",
+            "frontend/e2e/capture-accessibility.spec.ts","frontend/e2e/helpers/capture-harness.ts",
+            "frontend/playwright.release.config.ts","frontend/package.json","frontend/package-lock.json",
+            "tests/fixtures/documents/manifest.json","tests/fixtures/documents/P05-foto-celular.jpg"}
+        tools={name:b"CONTROLLED_ARTIFACT_FIXTURE" for name in required}
+        tools["classes/PrepareDemoGuide.class"]=bytes.fromhex("cafebabe")+b"CONTROLLED_CLASS_FIXTURE"
+        if missing_tool:tools.pop("scripts/document-fault-probe.mjs")
+        tools["verification-tools-manifest.json"]=json.dumps({"format":"pasoclaro-verification-v1","sourceRevision":self.revision,
+            "artifacts":dict(hashes),"files":{name:release.sha(data) for name,data in tools.items()}}).encode()
+        (self.directory/"verification-tools.zip").write_bytes(self.zip(tools));hashes["verification-tools.zip"]=release.sha((self.directory/"verification-tools.zip").read_bytes())
+        manifest={"manifestVersion":2,"sourceRevision":self.revision,"featureSet":["001","002"],"documentPipelineFormat":"v1",
+            "templateAssetsFormat":release.FORMAT,"buildKind":kind,"files":hashes,
+            "shared":{**{label:release.sha(data) for label,(_,data) in shared_paths.items()},
+                "commonJarSha256":release.sha(common),"recognitionProfileSha256":release.sha(self.assets["recognition-profile.json"])}}
+        (self.directory/"release-manifest.json").write_text(json.dumps(manifest),encoding="utf-8");self.checksums()
+    def checksums(self):
+        (self.directory/"SHA256SUMS").write_text("".join(release.sha((self.directory/name).read_bytes())+"  "+name+"\n" for name in sorted(release.FILES_002)),encoding="utf-8")
+    def test_complete_same_revision_pipeline_extracts_its_seven_resources(self):
+        result=release.inspect(self.directory,self.revision,require_feature="002",destination=Path(self.temporary.name)/"assets")
+        self.assertEqual(result["featureSet"],["001","002"]);self.assertEqual(result["resources"],7);self.assertEqual(result["result"],"PASS")
+    def test_local_candidate_never_qualifies_as_published_ci(self):
+        self.pack(kind="LOCAL_CANDIDATE")
+        with self.assertRaisesRegex(ValueError,"CI artifact"):release.inspect(self.directory,require_feature="002")
+        self.assertEqual(release.inspect(self.directory,allow_candidate=True)["result"],"CANDIDATE_PASS")
+    def test_mixed_revision_common_prompt_or_incomplete_tools_fail_before_writes(self):
+        for option in ("wrong_revision","changed_common","changed_prompt","missing_tool"):
+            with self.subTest(option=option):
+                self.pack(**{option:True});destination=Path(self.temporary.name)/"never-created"
+                with self.assertRaises(ValueError):release.inspect(self.directory,self.revision,destination,require_feature="002")
+                self.assertFalse(destination.exists())
+    def test_missing_worker_cannot_be_renamed_as_a_complete_release(self):
+        (self.directory/"pasoclaro-worker-lambda.zip").unlink()
+        with self.assertRaises((ValueError,FileNotFoundError)):release.inspect(self.directory,require_feature="002")
+    def test_duplicate_manifest_keys_are_rejected(self):
+        file=self.directory/"release-manifest.json";raw=file.read_text();file.write_text(raw[:-1]+',"featureSet":["001","002"]}')
+        self.checksums()
+        with self.assertRaisesRegex(ValueError,"Duplicate JSON"):release.inspect(self.directory,require_feature="002")
+
+
+
 if __name__ == "__main__":
     unittest.main()

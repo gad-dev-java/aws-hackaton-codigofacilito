@@ -5,6 +5,21 @@
   <parent><groupId>com.pasoclaro</groupId><artifactId>pasoclaro-backend</artifactId><version>0.1.7</version></parent>
   <artifactId>api</artifactId>
   <dependencies>
+    <!-- Cross-executable journey only: no worker dependencies enter the API ZIP. -->
+    <dependency><groupId>com.pasoclaro</groupId><artifactId>worker</artifactId><version>${project.version}</version><scope>test</scope>
+      <exclusions><exclusion><groupId>*</groupId><artifactId>*</artifactId></exclusion></exclusions>
+    </dependency>
+    <dependency><groupId>com.pasoclaro</groupId><artifactId>worker</artifactId><version>${project.version}</version><type>test-jar</type><classifier>tests</classifier><scope>test</scope>
+      <exclusions><exclusion><groupId>*</groupId><artifactId>*</artifactId></exclusion></exclusions>
+    </dependency>
+    <dependency><groupId>com.amazonaws</groupId><artifactId>aws-lambda-java-events</artifactId><version>3.16.1</version><scope>test</scope></dependency>
+    <dependency><groupId>software.amazon.awssdk</groupId><artifactId>textract</artifactId><scope>test</scope>
+      <exclusions><exclusion><groupId>software.amazon.awssdk</groupId><artifactId>apache5-client</artifactId></exclusion><exclusion><groupId>software.amazon.awssdk</groupId><artifactId>netty-nio-client</artifactId></exclusion></exclusions>
+    </dependency>
+    <dependency><groupId>software.amazon.awssdk</groupId><artifactId>bedrockruntime</artifactId><scope>test</scope>
+      <exclusions><exclusion><groupId>software.amazon.awssdk</groupId><artifactId>apache5-client</artifactId></exclusion><exclusion><groupId>software.amazon.awssdk</groupId><artifactId>netty-nio-client</artifactId></exclusion></exclusions>
+    </dependency>
+    <dependency><groupId>software.amazon.awssdk</groupId><artifactId>auth</artifactId></dependency>
     <dependency><groupId>com.pasoclaro</groupId><artifactId>common</artifactId><version>${project.version}</version></dependency>
     <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-webmvc</artifactId></dependency>
     <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-validation</artifactId></dependency>
@@ -43,8 +58,11 @@
   <build>
     <finalName>pasoclaro-api</finalName>
     <resources>
+      <resource><directory>target/generated-resources/revision</directory><filtering>false</filtering></resource>
       <resource><directory>src/main/resources</directory><filtering>false</filtering></resource>
       <resource><directory>../../infra</directory><includes><include>demo-config.yaml</include></includes><filtering>false</filtering></resource>
+      <resource><directory>../../prompts</directory><targetPath>prompts</targetPath><filtering>false</filtering></resource>
+      <resource><directory>../../contracts</directory><targetPath>contracts</targetPath><includes><include>bedrock-guide.schema.json</include></includes><filtering>false</filtering></resource>
     </resources>
     <plugins>
       <plugin><groupId>org.apache.maven.plugins</groupId><artifactId>maven-failsafe-plugin</artifactId>

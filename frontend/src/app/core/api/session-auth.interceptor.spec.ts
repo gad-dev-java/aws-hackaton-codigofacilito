@@ -17,6 +17,7 @@ it('sends the token only to the configured origin and exact base segment',()=>{
     ['https://api.example.test.evil.test/api/v1/sessions/example',false],
     ['https://api.example.test/api/v10/sessions/example',false],
     ['https://another.test/api/v1/sessions/example',false],
+    ['https://fixture.s3.us-east-2.amazonaws.com/',false],
   ] as const) {
     http.get(url).subscribe();
     const request=testing.expectOne(url);

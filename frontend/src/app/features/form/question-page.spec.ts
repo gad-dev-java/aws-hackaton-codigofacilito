@@ -166,3 +166,23 @@ it('keeps an error without a matching field in the operation summary', async () 
   expect(fixture.nativeElement.textContent).toContain('Confirma la respuesta.');
   http.verify();
 });
+
+it('shows current captured source as escaped text and hides it when preparation replaces the guide',()=>{
+  const session=TestBed.inject(SessionFacade),documentId='22222222-2222-4222-8222-222222222222';
+  const snapshot={...initial,updatedAt:new Date(Date.parse(initial.updatedAt)+1).toISOString(),
+    source:{mode:'UPLOAD',document:{documentId,status:'READY',fileName:'captura-demo.pdf',contentType:'application/pdf',fileSizeBytes:100,
+      pageCount:1,createdAt:initial.createdAt,updatedAt:initial.updatedAt,problem:null}},
+    guide:{...initial.guide,origin:'GENERATED',documentId,items:initial.guide.items.map(item=>({...item,explanation:'Texto seguro <script>contenido</script>',
+      source:{...item.source,documentId}}))}} as SessionSnapshot;
+  session.accept(snapshot);const fixture=TestBed.createComponent(QuestionPage);fixture.detectChanges();
+  expect(fixture.nativeElement.querySelector('#answer-help').textContent).toContain('<script>contenido</script>');
+  expect(fixture.nativeElement.querySelector('script')).toBeNull();
+  expect(fixture.nativeElement.querySelector('details [data-document-id]').getAttribute('data-document-id')).toBe(documentId);
+  expect(fixture.nativeElement.querySelector('details').textContent).toContain('captura-demo.pdf');
+  session.accept({...snapshot,updatedAt:new Date(Date.parse(initial.updatedAt)+2).toISOString(),status:'PREPARING',
+    guide:{status:'WAITING',origin:null,documentId,items:[]},progress:{...snapshot.progress,currentStep:'PREPARATION',currentFieldId:null,canExport:false}});
+  fixture.detectChanges();
+  expect(fixture.nativeElement.querySelector('#answer-help')).toBeNull();
+  expect(fixture.nativeElement.textContent).toContain('La guía todavía no está disponible');
+  expect(fixture.nativeElement.textContent).not.toContain('<script>contenido</script>');
+});

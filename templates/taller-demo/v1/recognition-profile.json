@@ -1,0 +1,172 @@
+{
+  "profileVersion" : "r1",
+  "templateId" : "taller-demo",
+  "templateVersion" : "v1",
+  "sourcePdfSha256" : "c5c1708abe5dc6d0f92aa3fb1df6e4768bedd8218ca52814c91be4fb7dcd787f",
+  "minWordConfidence" : 85.0,
+  "lineTolerance" : 0.013065843516978478,
+  "anchors" : [ {
+    "text" : "PasoClaro · Inscripción de prueba",
+    "bounds" : {
+      "left" : 0.07559522986412048,
+      "top" : 0.03449118137359619,
+      "width" : 0.47640109062194824,
+      "height" : 0.01526565570384264
+    }
+  }, {
+    "text" : "Talleres municipales de Villa Ejemplo",
+    "bounds" : {
+      "left" : 0.07559522986412048,
+      "top" : 0.06571141630411148,
+      "width" : 0.34757673740386963,
+      "height" : 0.01017710380256176
+    }
+  }, {
+    "text" : "Formulario: taller-demo / v1",
+    "bounds" : {
+      "left" : 0.07559522986412048,
+      "top" : 0.9258500933647156,
+      "width" : 0.19867941737174988,
+      "height" : 0.00763282785192132
+    }
+  } ],
+  "fields" : [ {
+    "fieldId" : "nombreCompleto",
+    "label" : "Nombre de prueba",
+    "instructionId" : "instruccion-nombreCompleto",
+    "instructionText" : "Consigne el nombre ficticio de la persona participante.",
+    "labelBounds" : {
+      "left" : 0.07559522986412048,
+      "top" : 0.147330179810524,
+      "width" : 0.16588450968265533,
+      "height" : 0.009329012595117092
+    },
+    "instructionBounds" : {
+      "left" : 0.07559522986412048,
+      "top" : 0.1665036976337433,
+      "width" : 0.3441901206970215,
+      "height" : 0.006784742698073387
+    },
+    "responseBounds" : {
+      "left" : 0.07559522986412048,
+      "top" : 0.1899176985025406,
+      "width" : 0.8399470448493958,
+      "height" : 0.07364384829998016
+    }
+  }, {
+    "fieldId" : "domicilio",
+    "label" : "Domicilio ficticio",
+    "instructionId" : "instruccion-domicilio",
+    "instructionText" : "Indique un domicilio ficticio de referencia; se admite una dirección sin numeración.",
+    "labelBounds" : {
+      "left" : 0.07559522986412048,
+      "top" : 0.2661105692386627,
+      "width" : 0.14212068915367126,
+      "height" : 0.009329012595117092
+    },
+    "instructionBounds" : {
+      "left" : 0.07559522986412048,
+      "top" : 0.2852841019630432,
+      "width" : 0.5238983035087585,
+      "height" : 0.006784742698073387
+    },
+    "responseBounds" : {
+      "left" : 0.07559522986412048,
+      "top" : 0.3086980879306793,
+      "width" : 0.8399470448493958,
+      "height" : 0.09739992767572403
+    }
+  }, {
+    "fieldId" : "distrito",
+    "label" : "Distrito de prueba",
+    "instructionId" : "instruccion-distrito",
+    "instructionText" : "Seleccione un único distrito del catálogo de prueba: Norte, Centro o Sur.",
+    "labelBounds" : {
+      "left" : 0.07559522986412048,
+      "top" : 0.4086470305919647,
+      "width" : 0.15799404680728912,
+      "height" : 0.009329012595117092
+    },
+    "instructionBounds" : {
+      "left" : 0.07559522986412048,
+      "top" : 0.4278205633163452,
+      "width" : 0.45556020736694336,
+      "height" : 0.006784742698073387
+    },
+    "responseBounds" : {
+      "left" : 0.07559522986412048,
+      "top" : 0.4654882252216339,
+      "width" : 0.8399470448493958,
+      "height" : 0.0356341190636158
+    }
+  }, {
+    "fieldId" : "taller",
+    "label" : "Taller",
+    "instructionId" : "instruccion-taller",
+    "instructionText" : "Seleccione un único taller: Alfabetización digital, Lectura y escritura o Manualidades.",
+    "labelBounds" : {
+      "left" : 0.07559522986412048,
+      "top" : 0.5036713480949402,
+      "width" : 0.04822976887226105,
+      "height" : 0.009329012595117092
+    },
+    "instructionBounds" : {
+      "left" : 0.07559522986412048,
+      "top" : 0.5228449106216431,
+      "width" : 0.5307120084762573,
+      "height" : 0.006784742698073387
+    },
+    "responseBounds" : {
+      "left" : 0.07559522986412048,
+      "top" : 0.5605125427246094,
+      "width" : 0.8399470448493958,
+      "height" : 0.0356341190636158
+    }
+  }, {
+    "fieldId" : "turno",
+    "label" : "Turno",
+    "instructionId" : "instruccion-turno",
+    "instructionText" : "Seleccione un único turno: Mañana (09:00–11:00) o Tarde (15:00–17:00). Ambos están disponibles para todos los talleres.",
+    "labelBounds" : {
+      "left" : 0.07559522986412048,
+      "top" : 0.598695695400238,
+      "width" : 0.05192551761865616,
+      "height" : 0.009329012595117092
+    },
+    "instructionBounds" : {
+      "left" : 0.07559522986412048,
+      "top" : 0.6178692579269409,
+      "width" : 0.7589491009712219,
+      "height" : 0.0067847068421542645
+    },
+    "responseBounds" : {
+      "left" : 0.07559522986412048,
+      "top" : 0.6674149036407471,
+      "width" : 0.8399470448493958,
+      "height" : 0.0356341190636158
+    }
+  }, {
+    "fieldId" : "apoyoPreferido",
+    "label" : "Apoyo preferido para el taller (opcional)",
+    "instructionId" : "instruccion-apoyoPreferido",
+    "instructionText" : "Indique, de manera opcional, un único apoyo preferido: Material con texto ampliado, Instrucciones leídas en voz alta, Acompañamiento paso a paso o No solicito apoyo. Puede dejar este campo sin responder.",
+    "labelBounds" : {
+      "left" : 0.07559522986412048,
+      "top" : 0.7055980563163757,
+      "width" : 0.3446672260761261,
+      "height" : 0.009329012595117092
+    },
+    "instructionBounds" : {
+      "left" : 0.07559522986412048,
+      "top" : 0.7247716188430786,
+      "width" : 0.739516019821167,
+      "height" : 0.01985055021941662
+    },
+    "responseBounds" : {
+      "left" : 0.07559522986412048,
+      "top" : 0.7980733513832092,
+      "width" : 0.8399470448493958,
+      "height" : 0.0356341190636158
+    }
+  } ]
+}

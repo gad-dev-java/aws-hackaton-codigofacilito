@@ -41,6 +41,7 @@ public class ExportService {
             var existing=intents.existing(before,key,hash);
             if(existing.isPresent() && "COMPLETED".equals(existing.get().status())) return intents.completed(existing.get());
             sessions.requireMutations();
+            sessions.requireReady(before);
             if(before.revision()!=request.expectedRevision()) throw ApiException.conflict(before.revision());
             validateAnswers(before);
             var now=clock.instant();
@@ -49,7 +50,7 @@ public class ExportService {
                 var completed=intents.success(key,hash,200,mapper.export(before,before.export()),before.expiresAt(),
                         existing.map(IdempotentIntent::generationReserved).orElse(false));
                 try {
-                    repository.transact(List.of(repository.compareAndSet(before,before),
+                    repository.transact(List.of(repository.compareAndSet(before,repository.advance(before,before)),
                             repository.putIntent(id,completed,intentCondition(existing),intentValues(existing),intentNames(existing))));
                     return intents.reply(completed);
                 } catch(TransactionCanceledException e) { if(attempt==1)throw intents.pending(); else continue; }
@@ -64,7 +65,8 @@ public class ExportService {
             long until=now.plusSeconds(config.http().idempotencyLeaseSeconds()).getEpochSecond();
             reserved=before.toBuilder().updatedAt(now)
                     .exportLease(new Session.ExportLease(owner,until,before.revision(),exportId,objectKey))
-                    .usage(new Session.Usage(before.usage().confirmedWrites(),before.usage().exportGenerations()+(counted?0:1))).build();
+                    .usage(before.usage().withExportGeneration(!counted)).build();
+            reserved=repository.advance(before,reserved);
             pending=new IdempotentIntent(key,hash,"PENDING",owner,until,0,null,true,before.expiresAt());
             try {
                 repository.transact(List.of(repository.compareAndSet(before,reserved),
@@ -77,10 +79,12 @@ public class ExportService {
         }
         if(reserved==null || pending==null) throw intents.pending();
         try {
+            sessions.requireReady(repository.active(id));
             var lease=reserved.exportLease();
             var object=objects.latest(lease.objectKey()).orElseGet(() ->
                     objects.put(lease.objectKey(),pdf.render(repository.active(id).answers(),lease.revision()),"application/pdf"));
             var current=repository.active(id);
+            sessions.requireReady(current);
             if(current.revision()!=lease.revision()) throw ApiException.conflict(current.revision());
             if(current.exportLease()==null || !lease.owner().equals(current.exportLease().owner())
                     || current.exportLease().leaseUntil()<=clock.instant().getEpochSecond()) throw intents.pending();
@@ -88,6 +92,7 @@ public class ExportService {
             var export=new Export(lease.exportId(),current.revision(),object.key(),object.versionId(),object.sizeBytes(),
                     object.sha256(),clock.instant(),Instant.ofEpochSecond(current.expiresAt()),"READY",templates.pdfAssetHash());
             var after=sessions.withProgress(current.toBuilder().export(export).exportLease(null).updatedAt(clock.instant()).build());
+            after=repository.advance(current,after);
             var completed=intents.success(key,hash,200,mapper.export(after,export),after.expiresAt(),true);
             repository.transact(List.of(repository.compareAndSet(current,after),
                     repository.putIntent(id,completed,"#state=:pending AND leaseOwner=:owner AND leaseUntil>:now AND requestHash=:hash",
@@ -133,6 +138,7 @@ public class ExportService {
     }
     public byte[] content(UUID id,UUID exportId) {
         var session=repository.active(id);
+        sessions.requireReady(session);
         var export=session.export();
         if(export==null || !export.exportId().equals(exportId)) {
             if(objects.latest("exports/"+id+"/"+exportId+".pdf").isPresent())
@@ -140,9 +146,10 @@ public class ExportService {
             throw ApiException.of(404,"EXPORT_NOT_FOUND","No se encontró este documento.");
         }
         if(!session.hasCurrentExport(templates.pdfAssetHash())) throw ApiException.of(409,"EXPORT_OUTDATED","Revisa las respuestas y genera un PDF actualizado.");
-        byte[] bytes=objects.read(export.objectKey(),export.versionId());
+        byte[] bytes=objects.readBounded(export.objectKey(),export.versionId(),config.http().binaryResponseMaxBytes());
         var current=repository.active(id);
-        if(current.revision()!=export.revision()) throw ApiException.of(409,"EXPORT_OUTDATED","Las respuestas cambiaron. Genera un PDF actualizado.");
+        sessions.requireReady(current);
+        if(current.revision()!=export.revision() || !current.hasCurrentExport(templates.pdfAssetHash())) throw ApiException.of(409,"EXPORT_OUTDATED","Las respuestas cambiaron. Genera un PDF actualizado.");
         if(bytes.length!=export.sizeBytes() || bytes.length>config.http().binaryResponseMaxBytes()
                 || !ObjectHashes.sha256(bytes).equals(export.sha256())) throw ApiException.unavailable("EXPORT_UNAVAILABLE");
         return bytes;

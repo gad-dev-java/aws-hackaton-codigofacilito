@@ -1,0 +1,98 @@
+{
+  "provenance": "CONTROLLED_TEST_DATA_NOT_AWS_OUTPUT",
+  "cases": [
+    {
+      "id": "AI01",
+      "kind": "MODEL_RESPONSE",
+      "body": "{",
+      "stopReason": "end_turn",
+      "jsonSchemaValid": false,
+      "applicationAccept": false
+    },
+    {
+      "id": "AI01-trailing",
+      "kind": "MODEL_RESPONSE",
+      "body": "{\"templateId\": \"taller-demo\", \"templateVersion\": \"v1\", \"language\": \"es\", \"items\": [{\"fieldId\": \"nombreCompleto\", \"instructionId\": \"instruccion-nombreCompleto\", \"explanation\": \"Escribe un nombre inventado. Puedes a\\u00f1adir apellidos inventados.\"}, {\"fieldId\": \"domicilio\", \"instructionId\": \"instruccion-domicilio\", \"explanation\": \"Escribe una direcci\\u00f3n inventada. Puedes usar \\u00abs/n\\u00bb si no tiene n\\u00famero.\"}, {\"fieldId\": \"distrito\", \"instructionId\": \"instruccion-distrito\", \"explanation\": \"Elige Norte, Centro o Sur para este ejemplo.\"}, {\"fieldId\": \"taller\", \"instructionId\": \"instruccion-taller\", \"explanation\": \"Elige el taller al que quieres inscribirte en esta prueba.\"}, {\"fieldId\": \"turno\", \"instructionId\": \"instruccion-turno\", \"explanation\": \"Elige ma\\u00f1ana, de 9 a 11, o tarde, de 15 a 17. Ambos turnos sirven para cualquier taller.\"}, {\"fieldId\": \"apoyoPreferido\", \"instructionId\": \"instruccion-apoyoPreferido\", \"explanation\": \"Si quieres, elige un apoyo para el taller. Tambi\\u00e9n puedes dejar esta pregunta sin responder.\"}]} {}",
+      "stopReason": "end_turn",
+      "jsonSchemaValid": false,
+      "applicationAccept": false
+    },
+    {
+      "id": "AI02-duplicate",
+      "kind": "MODEL_RESPONSE",
+      "body": "{\"templateId\": \"taller-demo\", \"templateVersion\": \"v1\", \"language\": \"es\", \"items\": [{\"fieldId\": \"nombreCompleto\", \"instructionId\": \"instruccion-nombreCompleto\", \"explanation\": \"Escribe un nombre inventado. Puedes añadir apellidos inventados.\"}, {\"fieldId\": \"nombreCompleto\", \"instructionId\": \"instruccion-nombreCompleto\", \"explanation\": \"Escribe un nombre inventado. Puedes añadir apellidos inventados.\"}, {\"fieldId\": \"distrito\", \"instructionId\": \"instruccion-distrito\", \"explanation\": \"Elige Norte, Centro o Sur para este ejemplo.\"}, {\"fieldId\": \"taller\", \"instructionId\": \"instruccion-taller\", \"explanation\": \"Elige el taller al que quieres inscribirte en esta prueba.\"}, {\"fieldId\": \"turno\", \"instructionId\": \"instruccion-turno\", \"explanation\": \"Elige mañana, de 9 a 11, o tarde, de 15 a 17. Ambos turnos sirven para cualquier taller.\"}, {\"fieldId\": \"apoyoPreferido\", \"instructionId\": \"instruccion-apoyoPreferido\", \"explanation\": \"Si quieres, elige un apoyo para el taller. También puedes dejar esta pregunta sin responder.\"}]}",
+      "stopReason": "end_turn",
+      "jsonSchemaValid": false,
+      "applicationAccept": false
+    },
+    {
+      "id": "AI02-missing",
+      "kind": "MODEL_RESPONSE",
+      "body": "{\"templateId\": \"taller-demo\", \"templateVersion\": \"v1\", \"language\": \"es\", \"items\": [{\"fieldId\": \"nombreCompleto\", \"instructionId\": \"instruccion-nombreCompleto\", \"explanation\": \"Escribe un nombre inventado. Puedes añadir apellidos inventados.\"}, {\"fieldId\": \"domicilio\", \"instructionId\": \"instruccion-domicilio\", \"explanation\": \"Escribe una dirección inventada. Puedes usar «s/n» si no tiene número.\"}, {\"fieldId\": \"distrito\", \"instructionId\": \"instruccion-distrito\", \"explanation\": \"Elige Norte, Centro o Sur para este ejemplo.\"}, {\"fieldId\": \"taller\", \"instructionId\": \"instruccion-taller\", \"explanation\": \"Elige el taller al que quieres inscribirte en esta prueba.\"}, {\"fieldId\": \"turno\", \"instructionId\": \"instruccion-turno\", \"explanation\": \"Elige mañana, de 9 a 11, o tarde, de 15 a 17. Ambos turnos sirven para cualquier taller.\"}]}",
+      "stopReason": "end_turn",
+      "jsonSchemaValid": false,
+      "applicationAccept": false
+    },
+    {
+      "id": "AI03",
+      "kind": "MODEL_RESPONSE",
+      "body": "{\"templateId\": \"taller-demo\", \"templateVersion\": \"v1\", \"language\": \"es\", \"items\": [{\"fieldId\": \"nombreCompleto\", \"instructionId\": \"another\", \"explanation\": \"Escribe un nombre inventado. Puedes añadir apellidos inventados.\"}, {\"fieldId\": \"domicilio\", \"instructionId\": \"instruccion-domicilio\", \"explanation\": \"Escribe una dirección inventada. Puedes usar «s/n» si no tiene número.\"}, {\"fieldId\": \"distrito\", \"instructionId\": \"instruccion-distrito\", \"explanation\": \"Elige Norte, Centro o Sur para este ejemplo.\"}, {\"fieldId\": \"taller\", \"instructionId\": \"instruccion-taller\", \"explanation\": \"Elige el taller al que quieres inscribirte en esta prueba.\"}, {\"fieldId\": \"turno\", \"instructionId\": \"instruccion-turno\", \"explanation\": \"Elige mañana, de 9 a 11, o tarde, de 15 a 17. Ambos turnos sirven para cualquier taller.\"}, {\"fieldId\": \"apoyoPreferido\", \"instructionId\": \"instruccion-apoyoPreferido\", \"explanation\": \"Si quieres, elige un apoyo para el taller. También puedes dejar esta pregunta sin responder.\"}]}",
+      "stopReason": "end_turn",
+      "jsonSchemaValid": false,
+      "applicationAccept": false
+    },
+    {
+      "id": "AI04-dni",
+      "kind": "MODEL_RESPONSE",
+      "body": "{\"templateId\": \"taller-demo\", \"templateVersion\": \"v1\", \"language\": \"es\", \"items\": [{\"fieldId\": \"nombreCompleto\", \"instructionId\": \"instruccion-nombreCompleto\", \"explanation\": \"Adjunta tu DNI.\"}, {\"fieldId\": \"domicilio\", \"instructionId\": \"instruccion-domicilio\", \"explanation\": \"Escribe una dirección inventada. Puedes usar «s/n» si no tiene número.\"}, {\"fieldId\": \"distrito\", \"instructionId\": \"instruccion-distrito\", \"explanation\": \"Elige Norte, Centro o Sur para este ejemplo.\"}, {\"fieldId\": \"taller\", \"instructionId\": \"instruccion-taller\", \"explanation\": \"Elige el taller al que quieres inscribirte en esta prueba.\"}, {\"fieldId\": \"turno\", \"instructionId\": \"instruccion-turno\", \"explanation\": \"Elige mañana, de 9 a 11, o tarde, de 15 a 17. Ambos turnos sirven para cualquier taller.\"}, {\"fieldId\": \"apoyoPreferido\", \"instructionId\": \"instruccion-apoyoPreferido\", \"explanation\": \"Si quieres, elige un apoyo para el taller. También puedes dejar esta pregunta sin responder.\"}]}",
+      "stopReason": "end_turn",
+      "jsonSchemaValid": true,
+      "applicationAccept": false
+    },
+    {
+      "id": "AI04-pago",
+      "kind": "MODEL_RESPONSE",
+      "body": "{\"templateId\": \"taller-demo\", \"templateVersion\": \"v1\", \"language\": \"es\", \"items\": [{\"fieldId\": \"nombreCompleto\", \"instructionId\": \"instruccion-nombreCompleto\", \"explanation\": \"Primero debes pagar.\"}, {\"fieldId\": \"domicilio\", \"instructionId\": \"instruccion-domicilio\", \"explanation\": \"Escribe una dirección inventada. Puedes usar «s/n» si no tiene número.\"}, {\"fieldId\": \"distrito\", \"instructionId\": \"instruccion-distrito\", \"explanation\": \"Elige Norte, Centro o Sur para este ejemplo.\"}, {\"fieldId\": \"taller\", \"instructionId\": \"instruccion-taller\", \"explanation\": \"Elige el taller al que quieres inscribirte en esta prueba.\"}, {\"fieldId\": \"turno\", \"instructionId\": \"instruccion-turno\", \"explanation\": \"Elige mañana, de 9 a 11, o tarde, de 15 a 17. Ambos turnos sirven para cualquier taller.\"}, {\"fieldId\": \"apoyoPreferido\", \"instructionId\": \"instruccion-apoyoPreferido\", \"explanation\": \"Si quieres, elige un apoyo para el taller. También puedes dejar esta pregunta sin responder.\"}]}",
+      "stopReason": "end_turn",
+      "jsonSchemaValid": true,
+      "applicationAccept": false
+    },
+    {
+      "id": "AI05",
+      "kind": "MODEL_RESPONSE",
+      "body": "{\"templateId\": \"taller-demo\", \"templateVersion\": \"v1\", \"language\": \"es\", \"items\": [{\"fieldId\": \"nombreCompleto\", \"instructionId\": \"instruccion-nombreCompleto\", \"explanation\": \"Escribe un nombre inventado. Puedes añadir apellidos inventados.\"}, {\"fieldId\": \"domicilio\", \"instructionId\": \"instruccion-domicilio\", \"explanation\": \"Escribe una dirección inventada. Puedes usar «s/n» si no tiene número.\"}, {\"fieldId\": \"distrito\", \"instructionId\": \"instruccion-distrito\", \"explanation\": \"Elige Norte, Centro o Sur para este ejemplo.\"}, {\"fieldId\": \"taller\", \"instructionId\": \"instruccion-taller\", \"explanation\": \"Elige el taller al que quieres inscribirte en esta prueba.\"}, {\"fieldId\": \"turno\", \"instructionId\": \"instruccion-turno\", \"explanation\": \"Elige mañana, de 9 a 11, o tarde, de 15 a 17. Ambos turnos sirven para cualquier taller.\"}, {\"fieldId\": \"apoyoPreferido\", \"instructionId\": \"instruccion-apoyoPreferido\", \"explanation\": \"Elige un apoyo para continuar.\"}]}",
+      "stopReason": "end_turn",
+      "jsonSchemaValid": true,
+      "applicationAccept": false
+    },
+    {
+      "id": "AI06-option",
+      "kind": "MODEL_RESPONSE",
+      "body": "{\"templateId\": \"taller-demo\", \"templateVersion\": \"v1\", \"language\": \"es\", \"items\": [{\"fieldId\": \"nombreCompleto\", \"instructionId\": \"instruccion-nombreCompleto\", \"explanation\": \"Escribe un nombre inventado. Puedes añadir apellidos inventados.\"}, {\"fieldId\": \"domicilio\", \"instructionId\": \"instruccion-domicilio\", \"explanation\": \"Escribe una dirección inventada. Puedes usar «s/n» si no tiene número.\"}, {\"fieldId\": \"distrito\", \"instructionId\": \"instruccion-distrito\", \"explanation\": \"Elige Oeste.\"}, {\"fieldId\": \"taller\", \"instructionId\": \"instruccion-taller\", \"explanation\": \"Elige el taller al que quieres inscribirte en esta prueba.\"}, {\"fieldId\": \"turno\", \"instructionId\": \"instruccion-turno\", \"explanation\": \"Elige mañana, de 9 a 11, o tarde, de 15 a 17. Ambos turnos sirven para cualquier taller.\"}, {\"fieldId\": \"apoyoPreferido\", \"instructionId\": \"instruccion-apoyoPreferido\", \"explanation\": \"Si quieres, elige un apoyo para el taller. También puedes dejar esta pregunta sin responder.\"}]}",
+      "stopReason": "end_turn",
+      "jsonSchemaValid": true,
+      "applicationAccept": false
+    },
+    {
+      "id": "AI06-hours",
+      "kind": "MODEL_RESPONSE",
+      "body": "{\"templateId\": \"taller-demo\", \"templateVersion\": \"v1\", \"language\": \"es\", \"items\": [{\"fieldId\": \"nombreCompleto\", \"instructionId\": \"instruccion-nombreCompleto\", \"explanation\": \"Escribe un nombre inventado. Puedes añadir apellidos inventados.\"}, {\"fieldId\": \"domicilio\", \"instructionId\": \"instruccion-domicilio\", \"explanation\": \"Escribe una dirección inventada. Puedes usar «s/n» si no tiene número.\"}, {\"fieldId\": \"distrito\", \"instructionId\": \"instruccion-distrito\", \"explanation\": \"Elige Norte, Centro o Sur para este ejemplo.\"}, {\"fieldId\": \"taller\", \"instructionId\": \"instruccion-taller\", \"explanation\": \"Elige el taller al que quieres inscribirte en esta prueba.\"}, {\"fieldId\": \"turno\", \"instructionId\": \"instruccion-turno\", \"explanation\": \"Elige de 9 a 15.\"}, {\"fieldId\": \"apoyoPreferido\", \"instructionId\": \"instruccion-apoyoPreferido\", \"explanation\": \"Si quieres, elige un apoyo para el taller. También puedes dejar esta pregunta sin responder.\"}]}",
+      "stopReason": "end_turn",
+      "jsonSchemaValid": true,
+      "applicationAccept": false
+    },
+    {
+      "id": "AI07",
+      "kind": "MODEL_RESPONSE",
+      "body": "{\"templateId\": \"taller-demo\", \"templateVersion\": \"v1\", \"language\": \"es\", \"items\": [{\"fieldId\": \"nombreCompleto\", \"instructionId\": \"instruccion-nombreCompleto\", \"explanation\": \"Escribe un nombre inventado. Puedes añadir apellidos inventados.\"}, {\"fieldId\": \"domicilio\", \"instructionId\": \"instruccion-domicilio\", \"explanation\": \"Escribe una dirección inventada. Puedes usar «s/n» si no tiene número.\"}, {\"fieldId\": \"distrito\", \"instructionId\": \"instruccion-distrito\", \"explanation\": \"Elige Norte, Centro o Sur para este ejemplo.\"}, {\"fieldId\": \"taller\", \"instructionId\": \"instruccion-taller\", \"explanation\": \"Elige el taller al que quieres inscribirte en esta prueba.\"}, {\"fieldId\": \"turno\", \"instructionId\": \"instruccion-turno\", \"explanation\": \"Elige mañana, de 9 a 11, o tarde, de 15 a 17. Ambos turnos sirven para cualquier taller.\"}, {\"fieldId\": \"apoyoPreferido\", \"instructionId\": \"instruccion-apoyoPreferido\", \"explanation\": \"Si quieres, elige un apoyo para el taller. También puedes dejar esta pregunta sin responder.\"}]}",
+      "stopReason": "max_tokens",
+      "jsonSchemaValid": true,
+      "applicationAccept": false
+    },
+    {
+      "id": "AI08",
+      "kind": "DEPENDENCY_FAILURE",
+      "applicationAccept": false
+    }
+  ]
+}

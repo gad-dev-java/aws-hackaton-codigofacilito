@@ -36,7 +36,7 @@ class ExportValidationIT {
         var changed=new LinkedHashMap<>(before.answers());
         var answer=changed.get(field);
         changed.put(field,new Answer(field,value,display,true,answer.revision(),answer.updatedAt()));
-        repository.transact(List.of(repository.compareAndSet(before,before.toBuilder().answers(changed).build())));
+        repository.transact(List.of(repository.compareAndSet(before,repository.advance(before,before.toBuilder().answers(changed).build()))));
     }
     private void rejected(UUID id,String field,int generations) {
         assertThatThrownBy(()->exports.export(id,new ExportRequest(5L,true),UUID.randomUUID().toString()))

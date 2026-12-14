@@ -1,4 +1,4 @@
-import { Injectable, signal } from '@angular/core';
+import { DestroyRef, inject, Injectable, signal } from '@angular/core';
 
 export interface SessionAccess {
   readonly sessionId: string;
@@ -13,6 +13,9 @@ export class CredentialsStore {
   readonly access = this.state.asReadonly();
   readonly recoveryAvailable = this.storageState.asReadonly();
   constructor() {
+    const changed=(event:StorageEvent)=>{if(event.key===KEY || event.key===null)this.refresh();};
+    window.addEventListener('storage',changed);
+    inject(DestroyRef).onDestroy(()=>window.removeEventListener('storage',changed));
     try {
       const raw = localStorage.getItem(KEY);
       if (!raw) return;
@@ -29,7 +32,7 @@ export class CredentialsStore {
       if(raw) {
         const value:unknown=JSON.parse(raw);
         if(this.valid(value))this.state.set(Object.freeze({sessionId:value.sessionId,token:value.token,expiresAt:value.expiresAt}));
-      }
+      }else this.state.set(null);
     } catch {this.storageState.set(false);}
   }
   save(access: SessionAccess): boolean {

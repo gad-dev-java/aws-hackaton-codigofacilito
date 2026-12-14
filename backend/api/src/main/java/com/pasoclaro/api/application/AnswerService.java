@@ -30,6 +30,7 @@ public class AnswerService {
             var existing=intents.existing(before,key,hash);
             if(existing.isPresent()) return intents.completed(existing.get());
             sessions.requireMutations();
+            sessions.requireReady(before);
             if(before.revision()!=request.expectedRevision()) throw ApiException.conflict(before.revision());
             var result=templates.validator().validate(templates.template(),field,request.value());
             if(!result.valid()) throw new ApiException(422,"VALIDATION_ERROR","Revisa la respuesta indicada.",false,null,null,
@@ -41,7 +42,8 @@ public class AnswerService {
             answers.put(field,new Answer(field,result.value(),result.displayValue(),true,before.revision()+1,now));
             var after=sessions.withProgress(before.toBuilder().answers(answers).revision(before.revision()+1).updatedAt(now)
                     .export(before.export()==null?null:before.export().outdated()).exportLease(null)
-                    .usage(new Session.Usage(before.usage().confirmedWrites()+1,before.usage().exportGenerations())).build());
+                    .usage(before.usage().withConfirmedWrite()).build());
+            after=repository.advance(before,after);
             var completed=intents.success(key,hash,200,sessions.snapshot(after),after.expiresAt(),false);
             try {
                 repository.transact(List.of(repository.compareAndSet(before,after),

@@ -1,7 +1,7 @@
 # PasoClaro: configuración objetivo de AWS
 
 Fecha: 2026-12-12. Valores definidos en [demo-config.yaml](../infra/demo-config.yaml).
-No se han desplegado recursos. Se autenticó un perfil nuevo del proyecto y se
+La base001 está desplegada y verificada. Se autenticó un perfil del proyecto y se
 comprobaron Lambda, Amplify, Budgets y CloudFormation. La cuenta permite servicios
 regionales únicamente en us-east-2 y tiene cuota Lambda compartida de 10.
 El usuario aprobó publicar la demo sin reserva exclusiva de concurrencia.
@@ -14,7 +14,7 @@ Modelos y voz de 002/003 siguen sin verificarse.
 | Región del backend | us-east-2, región permitida de la cuenta. Se configura solo el perfil nuevo del proyecto. |
 | Entorno y stack | demo / pasoclaro-demo. |
 | API | HTTP API, Lambda Java 21 x86_64, 1024 MiB, timeout 25 s; cuota compartida de cuenta 10, sin reserva exclusiva. API limitada a 5 solicitudes/s, ráfaga 10. |
-| Worker | Lambda Java 21, x86_64, 1024 MiB, timeout 90 s, concurrencia reservada 2. |
+| Worker | Lambda Java 21, x86_64, 1024 MiB, timeout 90 s, sin concurrencia reservada; dos slots lógicos en DynamoDB. |
 | Inicio y capacidad | Sin provisioned concurrency, SnapStart desactivado y sin VPC para la demo. |
 | Base de datos | DynamoDB pasoclaro-sessions, bajo demanda, PK/SK, TTL expiresAt y sin GSI. |
 | Archivos | Un bucket privado generado por CloudFormation, SSE-S3, BucketOwnerEnforced y versionado. |
@@ -110,12 +110,12 @@ no vuelven a activar el worker.
 
 1. Renovar el perfil mediante su mecanismo existente y comprobar STS, sin publicar
    los identificadores de cuenta. Esta definición no inicia un login automáticamente.
-2. Listar el modelo en us-east-1 y comprobar su disponibilidad/autorización. El listado
+2. Listar el modelo en us-east-2 y comprobar su disponibilidad/autorización. El listado
    de catálogo por sí solo no prueba una invocación.
 3. Confirmar Lupe con engine neural y los permisos de Polly y Transcribe.
-4. Comprobar cuotas de concurrencia, OCR, Bedrock y Transcribe. La reserva conjunta
-   de 7 requiere que la cuenta pueda mantener además la capacidad no reservada exigida
-   por AWS. Si no alcanza, se ajusta expresamente la reserva o cuota antes de desplegar.
+4. Comprobar cuotas de concurrencia/OCR/Bedrock en us-east-2. La cuenta10 usa
+   concurrencia compartida para API/worker, sin reservas5/2. Los dos slots de análisis
+   son lógicos; Transcribe se verifica con003, no con esta entrega.
 5. Ejecutar un primer build y la comprobación Boot/adaptador/Jackson ya documentada;
    después sam validate y sam build sobre la plantilla real.
 6. Verificar bucket privado, versionado, TTL, CORS, rol de cada función, límites y logs.
@@ -127,3 +127,12 @@ no vuelven a activar el worker.
 Las verificaciones de identidad, acceso y cuotas están pendientes de sesión AWS
 válida; no son decisiones de diseño abiertas. Las invocaciones reales del smoke test
 se realizarán en la fase de implementación/despliegue y consumen servicios.
+
+### Actualización de implementación002 — 2026-12-13
+
+La base001 está publicada; el diseño002 se implementa en su rama feature. Prevalecen
+us-east-2, cuota Lambda compartida de10 sin reserva en ambas funciones y presupuesto
+existente ACCOUNT/USD10. Dos slots lógicos no reservan capacidad Lambda. No se han
+comprobado todavía OCR/IA reales en la cuenta. Versiones/BOM son los de los manifiestos
+vigentes, no una instalación nueva; el worker incorpora solo las dependencias del
+plan002. Las observaciones históricas anteriores no acreditan ejecución de002.
