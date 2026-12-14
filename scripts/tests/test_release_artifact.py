@@ -118,7 +118,10 @@ class PipelineArtifactTest(unittest.TestCase):
         web={"assets/"+release.RESOURCE_ROOT+name:data for name,data in self.assets.items()};web["assets/source-revision.txt"]=self.revision.encode()
         (self.directory/"frontend.zip").write_bytes(self.zip(web))
         hashes={name:release.sha((self.directory/name).read_bytes()) for name in release.FILES_002-{"release-manifest.json","verification-tools.zip"}}
-        required={"classes/PrepareDemoGuide.class","scripts/PrepareDemoGuide.java","scripts/verify-document-services.ps1",
+        required={"scripts/verify-release-artifact.py","scripts/publish-demo-assets.ps1","scripts/init-demo-control.ps1",
+            "classes/InspectPublicPdf.class","scripts/deploy-documents.mjs","scripts/document-deploy-ports.mjs","scripts/deployment-protocol.mjs",
+            "scripts/drain-documents.mjs","scripts/extract-release-runtime.py","scripts/prepare-document-change-set.ps1",
+            "scripts/publish-document-web.ps1","scripts/write-frontend-config.ps1","scripts/serve-artifact.mjs","classes/PrepareDemoGuide.class","scripts/PrepareDemoGuide.java","scripts/verify-document-services.ps1",
             "scripts/smoke-documents.mjs","scripts/document-toolkit.mjs","scripts/document-fault-probe.mjs",
             "scripts/performance-documents.mjs","scripts/performance-public.mjs","scripts/verify-document-security.ps1",
             "scripts/document-security.mjs","scripts/verify-document-infrastructure.ps1","scripts/document-deployment-audit.mjs",
@@ -128,6 +131,7 @@ class PipelineArtifactTest(unittest.TestCase):
             "tests/fixtures/documents/manifest.json","tests/fixtures/documents/P05-foto-celular.jpg"}
         tools={name:b"CONTROLLED_ARTIFACT_FIXTURE" for name in required}
         tools["classes/PrepareDemoGuide.class"]=bytes.fromhex("cafebabe")+b"CONTROLLED_CLASS_FIXTURE"
+        tools["classes/InspectPublicPdf.class"]=bytes.fromhex("cafebabe")+b"CONTROLLED_PDF_TOOL_FIXTURE"
         if missing_tool:tools.pop("scripts/document-fault-probe.mjs")
         tools["verification-tools-manifest.json"]=json.dumps({"format":"pasoclaro-verification-v1","sourceRevision":self.revision,
             "artifacts":dict(hashes),"files":{name:release.sha(data) for name,data in tools.items()}}).encode()
@@ -155,6 +159,18 @@ class PipelineArtifactTest(unittest.TestCase):
     def test_missing_worker_cannot_be_renamed_as_a_complete_release(self):
         (self.directory/"pasoclaro-worker-lambda.zip").unlink()
         with self.assertRaises((ValueError,FileNotFoundError)):release.inspect(self.directory,require_feature="002")
+    def test_runtime_extraction_is_repeatable_and_rejects_another_artifact(self):
+        spec=importlib.util.spec_from_file_location("runtime_extract",ROOT/"scripts/extract-release-runtime.py")
+        extractor=importlib.util.module_from_spec(spec);spec.loader.exec_module(extractor)
+        stage=Path(self.temporary.name)/"stage"
+        self.assertEqual(extractor.extract(self.directory,stage,self.revision)["result"],"PASS")
+        for relative in ["tools/classes/PrepareDemoGuide.class","worker-runtime/source-revision.txt","web/assets/source-revision.txt","assets/recognition-profile.json","infra/template.yaml"]:
+            self.assertTrue((stage/relative).is_file(),relative)
+        self.assertEqual(extractor.extract(self.directory,stage,self.revision)["result"],"PASS")
+        (stage/"verified-runtime.json").write_text('{"manifestSha256":"different"}')
+        with self.assertRaisesRegex(ValueError,"another artifact"):
+            extractor.extract(self.directory,stage,self.revision)
+
     def test_duplicate_manifest_keys_are_rejected(self):
         file=self.directory/"release-manifest.json";raw=file.read_text();file.write_text(raw[:-1]+',"featureSet":["001","002"]}')
         self.checksums()

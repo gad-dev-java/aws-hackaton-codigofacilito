@@ -93,7 +93,10 @@ def pipeline(directory,revision,allow_candidate=False):
             raise ValueError("Verification tools revision mismatch")
         if tool_manifest.get("artifacts")!={name:digest for name,digest in manifest["files"].items() if name!="verification-tools.zip"}:
             raise ValueError("Verification tools reference another artifact")
-        required={"classes/PrepareDemoGuide.class","scripts/PrepareDemoGuide.java","scripts/verify-document-services.ps1",
+        required={"scripts/verify-release-artifact.py","scripts/publish-demo-assets.ps1","scripts/init-demo-control.ps1",
+            "classes/InspectPublicPdf.class","scripts/deploy-documents.mjs","scripts/document-deploy-ports.mjs","scripts/deployment-protocol.mjs",
+            "scripts/drain-documents.mjs","scripts/extract-release-runtime.py","scripts/prepare-document-change-set.ps1",
+            "scripts/publish-document-web.ps1","scripts/write-frontend-config.ps1","scripts/serve-artifact.mjs","classes/PrepareDemoGuide.class","scripts/PrepareDemoGuide.java","scripts/verify-document-services.ps1",
             "scripts/smoke-documents.mjs","scripts/document-toolkit.mjs","scripts/document-fault-probe.mjs",
             "scripts/performance-documents.mjs","scripts/performance-public.mjs","scripts/verify-document-security.ps1",
             "scripts/document-security.mjs","scripts/verify-document-infrastructure.ps1","scripts/document-deployment-audit.mjs",

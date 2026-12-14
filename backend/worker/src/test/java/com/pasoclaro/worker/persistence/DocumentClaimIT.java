@@ -39,6 +39,7 @@ class DocumentClaimIT {
                 AttributeDefinition.builder().attributeName("SK").attributeType(ScalarAttributeType.S).build())
             .keySchema(KeySchemaElement.builder().attributeName("PK").keyType(KeyType.HASH).build(),
                 KeySchemaElement.builder().attributeName("SK").keyType(KeyType.RANGE).build()));
+        db.putItem(b->b.tableName(table).item(Map.of("PK",value("CONTROL#DEMO"),"SK",value("LIMITS"),"enabled",value(true))));
         var config=mock(WorkerProperties.class,RETURNS_DEEP_STUBS);
         when(config.compute().documentProcessor().logicalProcessingSlots()).thenReturn(2);
         when(config.compute().documentProcessor().claimLeaseSeconds()).thenReturn(110);

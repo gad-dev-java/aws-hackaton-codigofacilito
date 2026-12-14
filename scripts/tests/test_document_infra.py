@@ -17,7 +17,10 @@ class DocumentInfrastructureTest(unittest.TestCase):
             self.assertEqual(r[name]["DeletionPolicy"],"Retain");self.assertEqual(r[name]["UpdateReplacePolicy"],"Retain")
         self.assertEqual(bucket["DependsOn"],"DocumentInvokePermission")
         self.assertEqual(set(bucket["Properties"]["PublicAccessBlockConfiguration"].values()),{True})
-        notify=bucket["Properties"]["NotificationConfiguration"]["LambdaConfigurations"]
+        conditional=bucket["Properties"]["NotificationConfiguration"]["LambdaConfigurations"]["If"]
+        self.assertEqual(conditional[0],"DocumentEventsEnabled");self.assertEqual(conditional[2],[])
+        self.assertEqual(self.template["Parameters"]["EnableDocumentEvents"]["Default"],"false")
+        notify=conditional[1]
         self.assertEqual(len(notify),1);self.assertEqual(notify[0]["Event"],"s3:ObjectCreated:*")
         self.assertEqual(notify[0]["Filter"]["S3Key"]["Rules"],[{"Name":"prefix","Value":"uploads/"}])
         permission=r["DocumentInvokePermission"]["Properties"]

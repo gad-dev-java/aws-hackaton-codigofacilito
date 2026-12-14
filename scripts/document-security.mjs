@@ -2,7 +2,7 @@ import {randomUUID} from 'node:crypto';
 import {readFile,writeFile} from 'node:fs/promises';
 import path from 'node:path';
 import {fileURLToPath,pathToFileURL} from 'node:url';
-import {check,pause,fixture,makeTransport,create,authorize,waitDocument,writtenJourney} from './document-toolkit.mjs';
+import {check,pause,fixture,makeTransport,create,authorize,waitDocument,writtenJourney,verifyToolProvenance} from './document-toolkit.mjs';
 export async function runDocumentSecurity(transport,file,{wait=pause,now=Date.now}={}){
   const sessions=[],checks={},revokedSessions=[];let lastRevoked=0;
   const report={result:'FAIL',checks,revokedSessions};
@@ -73,6 +73,7 @@ export async function runDocumentSecurity(transport,file,{wait=pause,now=Date.no
 async function main(){
   const args=process.argv.slice(2);check(args.length===4 && args[0]==='--outputs' && args[2]==='--output','ARGUMENTS');
   const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..'),outputs=JSON.parse(await readFile(args[1],'utf8'));
+  await verifyToolProvenance(root,outputs);
   const manifest=JSON.parse(await readFile(path.join(root,'tests/fixtures/documents/manifest.json'),'utf8'));
   const report=await runDocumentSecurity(makeTransport(outputs),await fixture(root,manifest.documents.find(d=>d.id==='P01')));
   Object.assign(report,{sourceRevision:outputs.PublishedRevision,provenance:'AWS_OWN_FICTIONAL_SESSIONS',region:'us-east-2'});

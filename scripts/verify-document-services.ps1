@@ -35,7 +35,7 @@ if($ObservationsPath){
 }
 function Counter($item,[string]$name){$property=$item.PSObject.Properties[$name];if($null -eq $property){return 0};return [long]$property.Value.N}
 $item=$o.control.Item
-$usedBedrock=Counter $item 'bedrockInvocations';$usedAnalysis=Counter $item 'analysisAttempts'
+$usedBedrock=Counter $item 'bedrockInvocations';$usedAnalysis=Counter $item 'analysisAttempts';$usedSessions=Counter $item 'sessionsCreated'
 $checks=[ordered]@{
     fixedRegion=$Region -ceq 'us-east-2'
     bucketIdentity=$o.physical.StackResourceDetail.PhysicalResourceId -ceq $o.outputs.PrivateBucketName
@@ -43,14 +43,16 @@ $checks=[ordered]@{
     modelActive=$o.model.modelDetails.modelLifecycle.status -ceq 'ACTIVE'
     regionalOnDemand=@($o.model.modelDetails.inferenceTypesSupported) -contains 'ON_DEMAND'
     sharedLambdaQuota=[long]$o.quota.AccountLimit.ConcurrentExecutions -ge 10
+    withinAccountBudget=$null -ne $o.budget.Budget.CalculatedSpend.ActualSpend.Amount -and [decimal]$o.budget.Budget.CalculatedSpend.ActualSpend.Amount -lt 10
     accountBudget=[decimal]$o.budget.Budget.BudgetLimit.Amount -eq 10 -and $o.budget.Budget.BudgetLimit.Unit -eq 'USD' -and $o.budget.Budget.TimeUnit -eq 'MONTHLY' -and @($o.budget.Budget.CostFilters.PSObject.Properties).Count -eq 0
     budgetAlerts=(@($o.notices.Notifications.Threshold|Sort-Object) -join ',') -eq '50,80,100'
     controlEnabled=$item.enabled.BOOL -eq $true
+    sessionCapacity=(100-$usedSessions) -ge 25
     analysisCapacity=(300-$usedAnalysis) -ge 60
     generationCapacity=(20-$usedBedrock) -ge 4
 }
 $report=[ordered]@{observedAt=[datetime]::UtcNow.ToString('o');region=$Region;modelId='amazon.nova-lite-v1:0';
-    checks=$checks;analysisRemaining=(300-$usedAnalysis);bedrockRemaining=(20-$usedBedrock);
+    checks=$checks;observedAccountSpend=$o.budget.Budget.CalculatedSpend.ActualSpend.Amount;sessionsRemaining=(100-$usedSessions);analysisRemaining=(300-$usedAnalysis);bedrockRemaining=(20-$usedBedrock);
     modelQuotas=@($o.bedrockQuotas.Quotas|Where-Object {$_.QuotaName -match '(?i)Nova.*Lite'}|ForEach-Object {@{name=$_.QuotaName;value=$_.Value}});
     provenance=if($ObservationsPath){'OFFLINE_OBSERVATIONS'}else{'AWS_METADATA_ONLY'};
     result=if(@($checks.Values|Where-Object {$_ -ne $true}).Count -eq 0){'PASS'}else{'BLOCKED'}}
@@ -63,7 +65,8 @@ if($RunServiceProbe -and $report.result -eq 'PASS'){
         $env:AWS_PROFILE=$AwsProfile;$env:AWS_REGION=$Region
         if(!$env:JAVA_HOME){throw 'Configura JAVA_HOME con JDK21.'}
         $java=Join-Path $env:JAVA_HOME 'bin/java'
-        & $java -cp $classpath PrepareDemoGuide --mode probe --table $o.outputs.SessionTableName --bucket $o.outputs.PrivateBucketName --output $probePath
+        $awsExecutable=(Get-Command aws -CommandType Application).Source
+        & $java -cp $classpath PrepareDemoGuide --mode probe --aws-executable $awsExecutable --table $o.outputs.SessionTableName --bucket $o.outputs.PrivateBucketName --output $probePath
         if($LASTEXITCODE -ne 0){$report.result='BLOCKED';$report.serviceProbe='BLOCKED'}
         else{
             $probe=Get-Content -LiteralPath $probePath -Raw|ConvertFrom-Json

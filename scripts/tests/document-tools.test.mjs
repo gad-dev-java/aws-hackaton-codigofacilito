@@ -44,13 +44,13 @@ function controlled(){
         return result(200,snapshot);
       }
       if(method==='PATCH'){
-        row.snapshot.revision++;const field=parts[4];
+        row.snapshot.revision++;row.exportId=null;const field=parts[4];
         row.snapshot.answers[field]={fieldId:field,value:body.value,confirmed:true};return result(200,structuredClone(row.snapshot));
       }
       if(method==='POST' && parts[3]==='export'){
         const exportId=randomUUID();row.exportId=exportId;return result(200,{exportId,downloadPath:'/sessions/'+parts[2]+'/exports/'+exportId+'/content'});
       }
-      if(method==='GET' && parts[3]==='exports')return {...result(200),bytes:Buffer.from('%PDF-controlled')};
+      if(method==='GET' && parts[3]==='exports')return row.exportId!==parts[4]?result(409,{code:'EXPORT_OUTDATED'}):{...result(200),bytes:Buffer.from('%PDF-controlled')};
       throw new Error('UNEXPECTED_TEST_ROUTE');
     },
     async upload(grant,input,options={}){
@@ -63,7 +63,7 @@ function controlled(){
 }
 test('one case confirms current sources, written answers and PDF, then revokes without exposing credentials',async()=>{
   const c=controlled(),report=await runCase(c.transport,file,{journey:true,wait:c.wait,now:c.now});
-  assert.equal(report.result,'PASS');assert.equal(report.revoked,true);assert.equal(report.writtenRevision,6);
+  assert.equal(report.result,'PASS');assert.equal(report.revoked,true);assert.equal(report.writtenRevision,7);
   assert.equal(c.authorizations,1);assert.equal(c.posts,1);
   assert.doesNotMatch(JSON.stringify(report),/TEST_SECRET|PRIVATE_TEST_POLICY|Ana Prueba/);
 });
@@ -86,7 +86,7 @@ test('wrong rejection code and lost transport fail without leaking payloads or r
 test('benchmark requires at least20 bounded samples and computes measured p95',async()=>{
   const c=controlled(),report=await runDocumentPerformance(c.transport,file,{samples:20,wait:c.wait,now:c.now});
   assert.equal(report.result,'PASS');assert.equal(report.sampleCount,20);assert.equal(report.latency.count,20);
-  assert.equal(report.latency.p95Milliseconds,2000);assert.equal(c.authorizations,20);
+  assert.equal(report.latency.p95Milliseconds,2000);assert.equal(c.authorizations,20);assert.equal(report.sessionsCreated,7);
   await assert.rejects(()=>runDocumentPerformance(c.transport,file,{samples:19}),/SAMPLE_BOUNDS/);
   await assert.rejects(()=>runDocumentPerformance(c.transport,file,{samples:31}),/SAMPLE_BOUNDS/);
 });
@@ -215,7 +215,7 @@ test('change set cannot replace stateful resources or substitute the private buc
     physicalBucket:'private-test',artifactVerified:true,changeSet:{Status:'CREATE_COMPLETE',ExecutionStatus:'AVAILABLE',
       Changes:[{ResourceChange:{LogicalResourceId:'PrivateBucket',Action:'Modify',Replacement:'False'}}],
       Parameters:[{ParameterKey:'ExistingPrivateBucketName',ParameterValue:'private-test'},
-        {ParameterKey:'SourceRevision',ParameterValue:'a'.repeat(40)},{ParameterKey:'UseReservedConcurrency',ParameterValue:'false'}]}};
+        {ParameterKey:'SourceRevision',ParameterValue:'a'.repeat(40)},{ParameterKey:'UseReservedConcurrency',ParameterValue:'false'},{ParameterKey:'EnableDocumentEvents',ParameterValue:'false'}]}};
   assert.equal(auditDocumentDeployment(data).result,'CHANGESET_PASS');
   data.changeSet.Changes[0].ResourceChange.Replacement='Conditional';assert.equal(auditDocumentDeployment(data).result,'FAIL');
 });

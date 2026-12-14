@@ -7,7 +7,7 @@ class DocumentPreflightTest(unittest.TestCase):
             "physical":{"StackResourceDetail":{"PhysicalResourceId":"private-test"}},
             "model":{"modelDetails":{"modelId":"amazon.nova-lite-v1:0","modelLifecycle":{"status":"ACTIVE"},"inferenceTypesSupported":["ON_DEMAND"]}},
             "quota":{"AccountLimit":{"ConcurrentExecutions":10}},"bedrockQuotas":{"Quotas":[]},
-            "budget":{"Budget":{"BudgetLimit":{"Amount":"10","Unit":"USD"},"TimeUnit":"MONTHLY","CostFilters":{}}},
+            "budget":{"Budget":{"BudgetLimit":{"Amount":"10","Unit":"USD"},"TimeUnit":"MONTHLY","CostFilters":{},"CalculatedSpend":{"ActualSpend":{"Amount":"0.50"}}}},
             "notices":{"Notifications":[{"Threshold":n} for n in [50,80,100]]},
             "control":{"Item":{"enabled":{"BOOL":True},"analysisAttempts":{"N":"12"},"bedrockInvocations":{"N":"3"}}}}
     def run_offline(self,data,*extra):

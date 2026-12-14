@@ -50,6 +50,8 @@ jobs:
       - name: Initialize local database
         shell: pwsh
         run: ./scripts/local-init.ps1
+      - name: Real local deployment drain
+        run: DOCUMENT_DYNAMO_LOCAL_TEST=1 node --test scripts/tests/drain-local.integration.mjs
       - name: Maven local and Lambda
         run: |
           for attempt in 1 2 3; do

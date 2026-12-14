@@ -2,6 +2,7 @@
 param(
     [Parameter(Mandatory)][string]$OutputsPath,
     [Parameter(Mandatory)][string]$OutputPath,
+    [string]$InputsPath=(Join-Path $PSScriptRoot '../.local/deployment-inputs.json'),
     [string]$ObservationsPath
 )
 $ErrorActionPreference='Stop'
@@ -10,7 +11,7 @@ if($ObservationsPath){
     $observed=Get-Content -LiteralPath $ObservationsPath -Raw|ConvertFrom-Json
     $observed|Add-Member -NotePropertyName provenance -NotePropertyValue 'OFFLINE_OBSERVATIONS' -Force
 }else{
-    $inputs=Get-Content -LiteralPath (Join-Path $PSScriptRoot '../.local/deployment-inputs.json') -Raw|ConvertFrom-Json
+    $inputs=Get-Content -LiteralPath $InputsPath -Raw|ConvertFrom-Json
     if($inputs.Region -cne 'us-east-2' -or $inputs.AwsProfile -cne 'hackaton-aws-codigo-facilito'){throw 'Región/perfil fuera del acuerdo.'}
     function Read-Cloud([string[]]$Arguments){
         $raw=& aws @Arguments --profile $inputs.AwsProfile --region $inputs.Region --output json --no-cli-pager 2>&1

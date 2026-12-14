@@ -47,6 +47,15 @@ export async function fixture(root,entry){
   return {...entry,fileName:path.basename(file),bytes,contentType:extension==='.pdf'?'application/pdf':extension==='.png'?'image/png':
     ['.jpg','.jpeg'].includes(extension)?'image/jpeg':'application/zip'};
 }
+export async function verifyToolProvenance(root,outputs){
+  const manifest=JSON.parse(await readFile(path.join(root,'verification-tools-manifest.json'),'utf8'));
+  check(manifest.format==='pasoclaro-verification-v1' && manifest.sourceRevision===outputs.PublishedRevision,'APPROVED_TOOLS_REVISION');
+  for(const [name,digest] of Object.entries(manifest.files)){
+    const file=path.resolve(root,name);check(file.startsWith(path.resolve(root)+path.sep),'APPROVED_TOOLS_PATH');
+    check(sha(await readFile(file))===digest,'APPROVED_TOOL_CHANGED');
+  }
+  return manifest;
+}
 export async function create(transport,mode='UPLOAD'){
   const result=await transport.call('POST','/sessions',{body:{templateId:'taller-demo',templateVersion:'v1',inputMode:mode}});
   check(result.status===201,'CREATE_HTTP_'+result.status);
@@ -78,17 +87,26 @@ export async function writtenJourney(transport,access,snapshot){
     const result=await transport.call('PATCH','/sessions/'+access.id+'/answers/'+field,{access,key:randomUUID(),body:{value,confirmed:true,expectedRevision:current.revision}});
     check(result.status===200 && result.body.answers[field]?.value===value,'CONFIRMED_ANSWER');current=result.body;
   }
-  const generated=await transport.call('POST','/sessions/'+access.id+'/export',{access,key:randomUUID(),body:{expectedRevision:current.revision,reviewConfirmed:true}});
+  let generated=await transport.call('POST','/sessions/'+access.id+'/export',{access,key:randomUUID(),body:{expectedRevision:current.revision,reviewConfirmed:true}});
   check(generated.status===200,'EXPORT_HTTP');
+  const first=await transport.call('GET',generated.body.downloadPath,{access});
+  check(first.status===200 && Buffer.from(first.bytes).subarray(0,5).toString()==='%PDF-','PDF_CONTENT');
+  const previousPath=generated.body.downloadPath;
+  const edited=await transport.call('PATCH','/sessions/'+access.id+'/answers/turno',{access,key:randomUUID(),
+    body:{value:'tarde',confirmed:true,expectedRevision:current.revision}});
+  check(edited.status===200 && edited.body.revision===current.revision+1,'EDIT_CONFIRMED');
+  current=edited.body;check((await transport.call('GET',previousPath,{access})).status===409,'OLD_PDF_OUTDATED');
+  generated=await transport.call('POST','/sessions/'+access.id+'/export',{access,key:randomUUID(),body:{expectedRevision:current.revision,reviewConfirmed:true}});
+  check(generated.status===200,'EDITED_EXPORT_HTTP');
   const pdf=await transport.call('GET',generated.body.downloadPath,{access});
-  check(pdf.status===200 && Buffer.from(pdf.bytes).subarray(0,5).toString()==='%PDF-','PDF_CONTENT');
+  check(pdf.status===200 && Buffer.from(pdf.bytes).subarray(0,5).toString()==='%PDF-','EDITED_PDF_CONTENT');
   return {pdfBytes:pdf.bytes,exportId:generated.body.exportId,revision:current.revision};
 }
-export async function runCase(transport,file,{journey=false,onReady,...timers}={}){
+export async function runCase(transport,file,{journey=false,onReady,verifyPdf,existing,keepSession=false,...timers}={}){
   let access;const report={id:file.id,expected:file.expected,sha256:file.sha256,result:'FAIL'};
   try{
-    access=await create(transport);report.sessionId=access.id;
-    const grant=await authorize(transport,access,file);
+    access=existing??await create(transport);report.sessionId=access.id;
+    const grant=await authorize(transport,access,file,access.snapshot.source.document?.documentId??null);
     if(file.expected==='AUTHORIZATION_REJECTED' || file.expected==='REQUEST_REJECTED'){
       check([400,413,415,422].includes(grant.status),'EXPECTED_REQUEST_REJECTION');
       Object.assign(report,{result:'PASS',observed:'REQUEST_REJECTED',code:grant.body?.code});return report;
@@ -101,6 +119,7 @@ export async function runCase(transport,file,{journey=false,onReady,...timers}={
     report.documentId=grant.body.documentId;
     const posted=await transport.upload(grant.body,file);check(posted.status===204,'S3_POST_HTTP_'+posted.status);
     const ready=await waitDocument(transport,access,timers),doc=ready.snapshot.source.document;
+    access.snapshot=ready.snapshot;
     report.stages=ready.stages;report.observed=doc.status;report.code=doc.problem?.code??null;
     report.acceptedToTerminalMilliseconds=ready.observedAt-posted.acceptedAt;
     check(doc.documentId===grant.body.documentId && doc.status===file.expected,'UNEXPECTED_DOCUMENT_RESULT');
@@ -109,7 +128,7 @@ export async function runCase(transport,file,{journey=false,onReady,...timers}={
       check(ready.snapshot.guide.origin==='GENERATED' && ready.snapshot.guide.documentId===doc.documentId
         && ready.snapshot.guide.items.length===6 && ready.snapshot.guide.items.every(i=>i.source.documentId===doc.documentId),'CURRENT_GUIDE_SOURCES');
       check(Object.values(ready.snapshot.answers).every(a=>a===null),'UNTRUSTED_ANSWERS_IMPORTED');
-      if(journey){const written=await writtenJourney(transport,access,ready.snapshot);report.writtenRevision=written.revision;report.pdfSha256=sha(written.pdfBytes);}
+      if(journey){const written=await writtenJourney(transport,access,ready.snapshot);report.writtenRevision=written.revision;report.pdfSha256=sha(written.pdfBytes);if(verifyPdf){await verifyPdf(written.pdfBytes,file.id);report.pdfFieldsVerified=true;}}
       if(onReady)report.retryVerification=await onReady(access,ready.snapshot);
     }
     report.result='PASS';
@@ -117,7 +136,7 @@ export async function runCase(transport,file,{journey=false,onReady,...timers}={
     // Emit a bounded invariant label; service content and credentials never enter the report.
     report.failure=/^[A-Z0-9_]+$/.test(error.message)?error.message:'TRANSPORT_OR_VALIDATION_FAILED';
   }finally{
-    if(access){
+    if(access && !keepSession){
       try{report.revoked=(await transport.call('DELETE','/sessions/'+access.id,{access})).status===204;}catch{report.revoked=false;}
       if(!report.revoked)report.result='FAIL';
     }

@@ -1,10 +1,13 @@
 [CmdletBinding()]
 param(
     [ValidateSet('Deployed','ChangeSet')][string]$Mode='Deployed',
+    [ValidateSet('Disabled','EnableOnly')][string]$EventPhase='Disabled',
+    [switch]$EventsDisabled,
     [Parameter(Mandatory)][string]$ArtifactDirectory,
     [Parameter(Mandatory)][ValidatePattern('^[a-f0-9]{40}$')][string]$ExpectedRevision,
     [Parameter(Mandatory)][string]$OutputPath,
     [string]$ChangeSetName,
+    [string]$InputsPath=(Join-Path $PSScriptRoot '../.local/deployment-inputs.json'),
     [string]$ObservationsPath,
     [string]$OutputsPath=(Join-Path $PSScriptRoot '../.local/verification/deployment-outputs.json')
 )
@@ -20,7 +23,7 @@ if($ObservationsPath){
     $observation|Add-Member -NotePropertyName mode -NotePropertyValue $Mode -Force
     $observation|Add-Member -NotePropertyName artifactVerified -NotePropertyValue $true -Force
 }else{
-    $inputs=Get-Content -LiteralPath (Join-Path $PSScriptRoot '../.local/deployment-inputs.json') -Raw|ConvertFrom-Json
+    $inputs=Get-Content -LiteralPath $InputsPath -Raw|ConvertFrom-Json
     if($inputs.Region -cne 'us-east-2' -or $inputs.AwsProfile -cne 'hackaton-aws-codigo-facilito'){throw 'Región/perfil fuera del acuerdo.'}
     function Read-Cloud([string[]]$Arguments,[switch]$AllowAbsent){
         $raw=& aws @Arguments --profile $inputs.AwsProfile --region $inputs.Region --output json --no-cli-pager 2>&1
@@ -34,7 +37,7 @@ if($ObservationsPath){
     $outputs=@{};foreach($entry in $stack.Stacks[0].Outputs){$outputs[$entry.OutputKey]=$entry.OutputValue}
     $physical=Read-Cloud @('cloudformation','describe-stack-resource','--stack-name','pasoclaro-demo','--logical-resource-id','PrivateBucket')
     $observation=[ordered]@{mode=$Mode;region=$inputs.Region;expectedRevision=$ExpectedRevision;outputs=$outputs;
-        physicalBucket=$physical.StackResourceDetail.PhysicalResourceId;artifactVerified=$true;provenance='AWS_OBSERVED'}
+        physicalBucket=$physical.StackResourceDetail.PhysicalResourceId;artifactVerified=$true;eventPhase=$EventPhase;documentEventsExpected=(!$EventsDisabled);provenance='AWS_OBSERVED'}
     if($Mode -eq 'ChangeSet'){
         if(!$ChangeSetName){throw 'Se requiere change set ya preparado, sin ejecutar.'}
         $observation.changeSet=Read-Cloud @('cloudformation','describe-change-set','--stack-name','pasoclaro-demo','--change-set-name',$ChangeSetName)

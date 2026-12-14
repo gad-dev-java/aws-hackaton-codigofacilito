@@ -40,11 +40,25 @@ provisionada para la demo.
 2. Etiquetar main y esperar CI. Descargar el artefacto release-SHA de ese commit.
 3. Preparar .local/deployment-inputs.json con AwsProfile, Region=us-east-2,
    UseReservedConcurrency=false, GitHubRepository y BudgetEmail. Archivo privado.
-4. Ejecutar scripts/publish-release.ps1 -Tag vX.Y.Z -ArtifactDirectory RUTA.
-   Verifica SHA-256 y commit, despliega el ZIP Maven sin recompilar, publica recursos
-   privados, conserva CONTROL#DEMO y sube Angular a Amplify con API_BASE_URL real.
-5. Esperar a que el job Amplify termine y realizar el smoke público; registrar URLs
-   y resultados en la feature de evidencia. Nunca modificar directamente main.
+4. Ejecutar scripts/publish-release.ps1 -Tag vX.Y.Z -ArtifactDirectory RUTA -Phase Prepare.
+   Extrae exclusivamente el artefacto002 CI completo, contrasta bucket y recursos,
+   prepara y audita un change set con eventos deshabilitados; no lo ejecuta aún.
+5. Preparar y revisar las seis explicaciones con PrepareDemoGuide del runtime
+   verificado, guardando el informe privado y review.approved=true después de leerlas.
+6. Ejecutar el publicador con los mismos argumentos y -Phase Apply, más
+   -GuideReviewPath RUTA_PRIVADA. Pausa con lock, apaga eventos, espera225s,
+   invalida trabajos pendientes por CAS y actualiza ambas funciones. Conserva
+   respuestas, revisión de formulario, TTL, contadores y recursos001. Publica web
+   y assets inmutables y audita el change set exclusivo de habilitación.
+7. Ejecutar -Phase Enable: vuelve a comprobar caché/guía, funciones, eventos y web;
+   solo entonces reanuda el control. Verificar el smoke público y registrar evidencia.
+
+Estado y resultados operativos quedan dentro de .local. Si una dependencia falla,
+se conserva la pausa y el lock: -Phase Recover recupera el mismo candidato002
+aprobado; después se repite Enable. No activa una API001 antigua después de002.
+La repetición de Prepare sobre una revisión ya publicada y auditada es de lectura.
+No se promete rollback automático entre contextos de guía distintos. Cambiar código
+requiere otra revisión CI/tag; nunca modificar un tag publicado.
 
 El stack deriva el origen web de Amplify y lo comparte con CORS/Lambda.
 La publicación necesita Python 3 con su biblioteca estándar para verificar el

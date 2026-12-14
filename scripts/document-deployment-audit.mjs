@@ -18,6 +18,9 @@ export function auditDocumentDeployment(o){
     checks.exactBucketParameter=params.some(p=>p.ParameterKey==='ExistingPrivateBucketName' && p.ParameterValue===bucket);
     checks.exactRevision=params.some(p=>p.ParameterKey==='SourceRevision' && p.ParameterValue===o.expectedRevision);
     checks.sharedConcurrency=params.some(p=>p.ParameterKey==='UseReservedConcurrency' && p.ParameterValue==='false');
+    checks.eventsParameter=params.some(p=>p.ParameterKey==='EnableDocumentEvents' && p.ParameterValue===(o.eventPhase==='EnableOnly'?'true':'false'));
+    if(o.eventPhase==='EnableOnly')checks.onlyEnablesNotification=changes.every(c=>c.ResourceChange?.LogicalResourceId==='PrivateBucket'
+      && c.ResourceChange.Action==='Modify' && c.ResourceChange.Replacement==='False');
     checks.reviewedArtifact=o.artifactVerified===true && /^[a-f0-9]{40}$/.test(o.expectedRevision??'');
     return {result:every(checks).every(Boolean)?'CHANGESET_PASS':'FAIL',checks,sourceRevision:o.expectedRevision,provenance:o.provenance};
   }
@@ -34,7 +37,7 @@ export function auditDocumentDeployment(o){
     && life.some(r=>r.Status==='Enabled' && (r.Prefix??r.Filter?.Prefix)===prefix && r.Expiration?.ExpiredObjectDeleteMarker===true))
     && life.every(r=>prefixes.includes(r.Prefix??r.Filter?.Prefix));
   const notices=o.notifications?.LambdaFunctionConfigurations??[];
-  checks.notification=notices.length===1 && notices[0].LambdaFunctionArn===arn
+  checks.notification=o.documentEventsExpected===false?notices.length===0:notices.length===1 && notices[0].LambdaFunctionArn===arn
     && JSON.stringify(notices[0].Events)==='["s3:ObjectCreated:*"]'
     && notices[0].Filter?.Key?.FilterRules?.length===1 && notices[0].Filter.Key.FilterRules[0].Name==='prefix'
     && notices[0].Filter.Key.FilterRules[0].Value==='uploads/';
@@ -107,12 +110,12 @@ export function auditDocumentDeployment(o){
   const csp=o.amplify?.app?.customHeaders??'';
   checks.csp=typeof outputs.UploadPostUrl==='string' && csp.includes(outputs.UploadPostUrl.replace(/\/$/,'')) && !csp.includes('s3.*') && !csp.includes('*.s3')
     && csp.includes("frame-ancestors 'none'");
-  return {result:every(checks).every(Boolean)?'PASS':'FAIL',checks,sourceRevision:o.expectedRevision,provenance:o.provenance};
+  return {result:every(checks).every(Boolean)?o.documentEventsExpected===false?'STAGED_PASS':'PASS':'FAIL',checks,sourceRevision:o.expectedRevision,provenance:o.provenance};
 }
 async function main(){
   if(process.argv.length!==4)throw new Error('ARGUMENTS');
   const result=auditDocumentDeployment(JSON.parse(await readFile(process.argv[2],'utf8')));
   await writeFile(process.argv[3],JSON.stringify(result,null,2)+'\n');
-  console.log(result.result);if(!['PASS','CHANGESET_PASS'].includes(result.result))process.exitCode=1;
+  console.log(result.result);if(!['PASS','STAGED_PASS','CHANGESET_PASS'].includes(result.result))process.exitCode=1;
 }
 if(process.argv[1] && import.meta.url===pathToFileURL(path.resolve(process.argv[1])).href)main().catch(()=>{console.error('BLOCKED: infrastructure audit');process.exitCode=1;});

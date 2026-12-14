@@ -180,7 +180,14 @@ content-addressed-v1 de assets001 como parte compatible, no como prueba de pipel
 no toma recursos de otro checkout. Mantiene verificación de artefactos001, que no
 califican como release002. Despliegue pausa mutaciones, drena API/trabajos y publica
 funciones compatibles antes de habilitar002. No mezclar API antigua que ignora
-stateVersion con worker nuevo activo. Rollback de002 sigue el mismo protocolo.
+stateVersion con worker nuevo activo. EnableDocumentEvents inicia en false.
+Prepare audita el change set sin ejecutarlo; Apply pausa el control mediante un
+lock propio, deshabilita eventos, espera225s (edad120 + ejecución90 + margen15),
+invalida trabajos pendientes mediante CAS y publica ambas funciones con eventos
+apagados. Después publica assets/web y prepara el change set exclusivo de eventos.
+Enable revalida la guía revisada, funciones y web antes de reanudar el control.
+Recover restaura el mismo candidato002 aprobado; no activa una API001 antigua
+después de usar002 ni promete rollback automático a otra revisión incompatible.
 
 Crear e incluir todas las herramientas y tests de preflight, preparación de guía,
 smoke, auditoría, accesibilidad y rendimiento **antes** del CI final y tag. Después

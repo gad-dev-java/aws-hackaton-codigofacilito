@@ -270,7 +270,13 @@ revisión; cambios posteriores de código requieren PR/CI/tag nuevo. Los informe
 resultados posteriores son documentación separada. Assets extraídos del artefacto
 CI aprobado y claves inmutables; compatibilidad001 sigue verificable. Pausar/drenar
 antes de migrar y habilitar eventos.
-Una reversión también invalida trabajos002 antes de activar un escritor antiguo.
+EnableDocumentEvents=false mantiene eventos apagados durante el cambio pareado.
+El protocolo pausa con lock propio, deshabilita eventos y drena225s antes de CAS
+sobre trabajos pendientes, sin modificar respuestas/revisión/TTL/counters. Audita
+ambas funciones y publica web antes del change set exclusivo de habilitación.
+Recover restaura el mismo candidato002 aprobado; no reactiva un escritor001 que
+ignore stateVersion después de002. Una reversión a otro artefacto necesita su
+propia comprobación de compatibilidad y no está automatizada por este publicador.
 
 **Rationale**: extender recurso ya creado no permite asignarle nombre físico nuevo.
 Las referencias independientes rompen el ciclo de despliegue; los gates verifican

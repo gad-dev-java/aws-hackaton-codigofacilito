@@ -4,13 +4,26 @@ import {fileURLToPath,pathToFileURL} from 'node:url';
 import {execFile} from 'node:child_process';
 import {promisify} from 'node:util';
 import {runPerformance} from './performance-public.mjs';
-import {fixture,makeTransport,runCase,statistics,check,pause} from './document-toolkit.mjs';
+import {fixture,makeTransport,runCase,statistics,check,pause,create,verifyToolProvenance} from './document-toolkit.mjs';
 export async function runDocumentPerformance(transport,file,{samples=20,...timers}={}){
   check(Number.isInteger(samples) && samples>=20 && samples<=30,'SAMPLE_BOUNDS');
-  const cases=[];for(let i=0;i<samples;i++)cases.push(await runCase(transport,file,timers));
+  const cases=[];let sessionsCreated=0;
+  for(let i=0;i<samples;){
+    const access=await create(transport),group=[];sessionsCreated++;
+    try{
+      for(let j=0;j<3 && i<samples;j++,i++){
+        const observed=await runCase(transport,file,{...timers,existing:access,keepSession:true});
+        cases.push(observed);group.push(observed);if(observed.result!=='PASS'){i=samples;break;}
+      }
+    }finally{
+      let revoked=false;try{revoked=(await transport.call('DELETE','/sessions/'+access.id,{access})).status===204;}catch{}
+      for(const observed of group){observed.revoked=revoked;if(!revoked)observed.result='FAIL';}
+    }
+    if(group.some(c=>c.result!=='PASS'))break;
+  }
   const passed=cases.filter(c=>c.result==='PASS');
   const latency=statistics(passed.map(c=>c.acceptedToTerminalMilliseconds),45000);
-  return {result:passed.length===samples && latency.goalMet?'PASS':'FAIL',sampleCount:samples,failedCount:samples-passed.length,
+  return {result:passed.length===samples && latency.goalMet?'PASS':'FAIL',sampleCount:samples,sessionsCreated,failedCount:cases.length-passed.length,notAttemptedCount:samples-cases.length,
     latency,cases,coldWarmClassification:'PENDING_WORKER_REPORT_CORRELATION',cacheClassification:'PENDING_WORKER_LOG_CORRELATION',
     observedAt:new Date().toISOString()};
 }
@@ -36,8 +49,9 @@ export function correlateWorkerLogs(events,cases){
     cacheHitCount:samples.filter(s=>s.cacheHit===true).length};
 }
 async function main(){
-  const args=process.argv.slice(2);check(args.length===4 && args[0]==='--outputs' && args[2]==='--output','ARGUMENTS');
+  const args=process.argv.slice(2);check(args.length===6 && args[0]==='--outputs' && args[2]==='--output' && args[4]==='--guide-review','ARGUMENTS');
   const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..'),outputs=JSON.parse(await readFile(args[1],'utf8'));
+  await verifyToolProvenance(root,outputs);
   check(/^[A-Za-z0-9-_]{1,64}$/.test(outputs.DocumentFunctionName??''),'WORKER_IDENTITY');
   const transport=makeTransport(outputs),aws=promisify(execFile);
   const invoke=async parameters=>{
@@ -45,7 +59,7 @@ async function main(){
       {maxBuffer:16*1024*1024,timeout:60000,windowsHide:true});return JSON.parse(result.stdout);
   };
   const control=()=>invoke(['dynamodb','get-item','--table-name',outputs.SessionTableName,'--key',JSON.stringify({PK:{S:'CONTROL#DEMO'},SK:{S:'LIMITS'}}),'--consistent-read']);
-  const guideReview=JSON.parse(await readFile(path.join(root,'.local/verification/002-guide-prepared.json'),'utf8'));
+  const guideReview=JSON.parse(await readFile(path.resolve(args[5]),'utf8'));
   check(guideReview.result==='PASS' && guideReview.sourceRevision===outputs.PublishedRevision
     && guideReview.provenance==='AWS_RELEASE_PREPARATION' && guideReview.modelId==='amazon.nova-lite-v1:0','REVIEWED_GUIDE_REQUIRED');
   const initial=await control(),started=Date.now();

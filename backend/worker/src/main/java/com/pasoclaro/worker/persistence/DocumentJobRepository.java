@@ -41,6 +41,8 @@ public class DocumentJobRepository {
     }
     public InputDocument document(UUID session,UUID document){return decode(raw(session,"DOC#"+document),InputDocument.class);}
     private Session active(Event event){
+        var control=db.getItem(b->b.tableName(table).key(Map.of("PK",value("CONTROL#DEMO"),"SK",value("LIMITS"))).consistentRead(true)).item();
+        if(control.isEmpty() || control.get("enabled")==null || !Boolean.TRUE.equals(control.get("enabled").bool()))return null;
         var raw=raw(event.sessionId(),"META");
         if(raw.isEmpty() || !"ACTIVE".equals(raw.get("accessState").s())
                 || Long.parseLong(raw.get("expiresAt").n())<=clock.instant().getEpochSecond())return null;

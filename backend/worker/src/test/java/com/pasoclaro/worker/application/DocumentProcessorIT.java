@@ -42,6 +42,7 @@ class DocumentProcessorIT {
             .attributeDefinitions(AttributeDefinition.builder().attributeName("PK").attributeType(ScalarAttributeType.S).build(),
                 AttributeDefinition.builder().attributeName("SK").attributeType(ScalarAttributeType.S).build())
             .keySchema(KeySchemaElement.builder().attributeName("PK").keyType(KeyType.HASH).build(),KeySchemaElement.builder().attributeName("SK").keyType(KeyType.RANGE).build()));
+        db.putItem(b->b.tableName(table).item(Map.of("PK",value("CONTROL#DEMO"),"SK",value("LIMITS"),"enabled",value(true))));
         Clock clock=mock(Clock.class);when(clock.instant()).thenAnswer(call->now);jobs=new DocumentJobRepository(db,table,json,clock,UUID::randomUUID,config);
         objects=mock(WorkerObjectStore.class);ocr=mock(TextractTextExtractor.class);generation=mock(GuideGenerationService.class);
         processor=new DocumentProcessor(jobs,objects,ocr,generation,resources,config,clock,"private-fixture");
@@ -147,5 +148,15 @@ class DocumentProcessorIT {
         assertThat(jobs.document(session,document).problem().retryable()).isFalse();
         verifyNoInteractions(ocr,generation);
         verify(objects,never()).readBounded(argThat(ref->ref.key().startsWith("analyses/")),anyInt());
+    }
+    @Test void globalPausePreventsBindingAndAllOcrModelCallsWithoutDiscardingTheOriginal(){
+        var before=jobs.raw(session,"META");
+        db.updateItem(b->b.tableName(table).key(Map.of("PK",value("CONTROL#DEMO"),"SK",value("LIMITS")))
+            .updateExpression("SET enabled=:no").expressionAttributeValues(Map.of(":no",value(false))));
+        processor.process(event);
+        assertThat(jobs.raw(session,"META")).isEqualTo(before);
+        assertThat(jobs.document(session,document).original()).isNull();
+        verifyNoInteractions(ocr,generation);
+        verify(objects,never()).deleteInputVersion(anyString(),anyString());
     }
 }

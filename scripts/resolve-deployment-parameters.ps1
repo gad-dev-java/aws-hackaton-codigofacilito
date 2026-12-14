@@ -2,6 +2,7 @@ param(
     [string]$InputPath=(Join-Path $PSScriptRoot '../.local/deployment-inputs.json'),
     [string]$OutputPath=(Join-Path $PSScriptRoot '../.local/sam-parameters.json'),
     [string]$SourceRevision,
+    [ValidateSet('false','true')][string]$EnableDocumentEvents='false',
     [string]$StackName='pasoclaro-demo',
     [string]$StackDescriptionPath,
     [string]$BucketResourcePath
@@ -48,7 +49,8 @@ $parameters=@(
     @{ParameterKey='ExistingPrivateBucketName';ParameterValue=$existingBucketName},
     @{ParameterKey='BudgetEmail';ParameterValue=$inputs.BudgetEmail},
     @{ParameterKey='SessionTableName';ParameterValue='pasoclaro-sessions'},
-    @{ParameterKey='UseReservedConcurrency';ParameterValue=$inputs.UseReservedConcurrency}
+    @{ParameterKey='UseReservedConcurrency';ParameterValue=$inputs.UseReservedConcurrency},
+    @{ParameterKey='EnableDocumentEvents';ParameterValue=$EnableDocumentEvents}
 )
 [IO.File]::WriteAllText([IO.Path]::GetFullPath($OutputPath),($parameters|ConvertTo-Json),[Text.UTF8Encoding]::new($false))
 Write-Output 'Parámetros resueltos y bucket existente contrastado; correo e identidad no se imprimen ni se versionan.'

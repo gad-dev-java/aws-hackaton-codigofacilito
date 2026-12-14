@@ -23,12 +23,18 @@ Parameters:
     Type: String
     NoEcho: true
     AllowedPattern: '[^ @]+@[^ @]+\.[^ @]+'
+  EnableDocumentEvents:
+    Type: String
+    Default: 'false'
+    AllowedValues: ['false', 'true']
+    Description: Activar solo despues de verificar ambas funciones compatibles; publicador usa dos change sets.
   UseReservedConcurrency:
     Type: String
     Default: 'false'
     AllowedValues: ['true', 'false']
     Description: Solo true si la cuota permite reservar 5 manteniendo 100 unidades libres.
 Conditions:
+  DocumentEventsEnabled: !Equals [!Ref EnableDocumentEvents, 'true']
   ReserveFive: !Equals [!Ref UseReservedConcurrency, 'true']
 Globals:
   Function:
@@ -79,12 +85,14 @@ Resources:
             AllowedHeaders: [Content-Type]
             MaxAge: 300
       NotificationConfiguration:
-        LambdaConfigurations:
-          - Event: 's3:ObjectCreated:*'
-            Function: !GetAtt DocumentFunction.Arn
-            Filter:
-              S3Key:
-                Rules: [{Name: prefix, Value: uploads/}]
+        LambdaConfigurations: !If
+          - DocumentEventsEnabled
+          - - Event: 's3:ObjectCreated:*'
+              Function: !GetAtt DocumentFunction.Arn
+              Filter:
+                S3Key:
+                  Rules: [{Name: prefix, Value: uploads/}]
+          - []
       LifecycleConfiguration:
         Rules:
           - Id: SessionVersions

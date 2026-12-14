@@ -283,3 +283,11 @@ DynamoDB Local y pipeline real de código, sustituyendo únicamente servicios ex
 El ZIP del API no incorpora worker, el adaptador Function AWS del worker, Textract ni Bedrock por estas pruebas. Conserva spring-cloud-function-serverless-web requerido por su adaptador HTTP existente.
 El reactor ordena common→worker→api; worker nunca depende de api.
 El test-jar se adjunta en process-test-classes y no se publica como Lambda.
+
+
+La CLI operativa002 resuelve credenciales temporales del perfil acordado mediante
+AWS CLI export-credentials y ProcessCredentialsProvider del SDK ya incluido.
+No crea claves ni modifica perfiles; la funciónLambda mantiene su rol de ejecución.
+El proceso de credenciales solo se registra en el bootstrap de la CLI, fuera del ZIP desplegado.
+Referencias: [AWS SDK Java](https://docs.aws.amazon.com/sdk-for-java/latest/developer-guide/credentials-process.html)
+y [AWS CLI export-credentials](https://docs.aws.amazon.com/cli/latest/reference/configure/export-credentials.html).

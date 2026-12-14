@@ -42,4 +42,4 @@ uploads/analyses/exports y conserva recursos genéricos.
 T059 sigue pendiente: verificar change set real sin reemplazos, bucket exacto,
 roles/async/cifrado/versionado/lifecycle/CORS/CSP desplegados e idempotencia.
 Las pruebas locales no acreditan permisos de cuenta, cuotas ni aceptación real de
-notificaciones. El publicador de dos ZIP/configuración web aún se completa en T055/T056.
+notificaciones. El publicador de dos ZIP/configuración web está preparado; su prueba local no sustituye el despliegue real.

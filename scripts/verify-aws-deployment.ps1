@@ -1,13 +1,14 @@
 param([Parameter(Mandatory)][string]$ArtifactDirectory,
     [ValidateSet('Deployed','ChangeSet')][string]$Mode='Deployed',
-    [string]$ExpectedRevision,[string]$OutputPath,[string]$ChangeSetName,[string]$ObservationsPath)
+    [ValidateSet("Disabled","EnableOnly")][string]$EventPhase="Disabled",[switch]$EventsDisabled,
+    [string]$InputsPath=(Join-Path $PSScriptRoot "../.local/deployment-inputs.json"),[string]$ExpectedRevision,[string]$OutputPath,[string]$ChangeSetName,[string]$ObservationsPath)
 $releaseManifest=Join-Path $ArtifactDirectory 'release-manifest.json'
 if(Test-Path -LiteralPath $releaseManifest){
     $manifest=Get-Content -LiteralPath $releaseManifest -Raw|ConvertFrom-Json
     if(@($manifest.featureSet) -contains '002'){
         if(!$ExpectedRevision){$ExpectedRevision=$manifest.sourceRevision}
         if(!$OutputPath){$OutputPath=Join-Path $PSScriptRoot '../.local/verification/002-infrastructure.json'}
-        & (Join-Path $PSScriptRoot 'verify-document-infrastructure.ps1') -Mode $Mode -ArtifactDirectory $ArtifactDirectory -ExpectedRevision $ExpectedRevision -OutputPath $OutputPath -ChangeSetName $ChangeSetName -ObservationsPath $ObservationsPath
+        & (Join-Path $PSScriptRoot 'verify-document-infrastructure.ps1') -Mode $Mode -InputsPath $InputsPath -EventPhase $EventPhase -EventsDisabled:$EventsDisabled -ArtifactDirectory $ArtifactDirectory -ExpectedRevision $ExpectedRevision -OutputPath $OutputPath -ChangeSetName $ChangeSetName -ObservationsPath $ObservationsPath
         return
     }
 }
