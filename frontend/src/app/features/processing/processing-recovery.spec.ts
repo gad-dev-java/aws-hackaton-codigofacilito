@@ -9,8 +9,8 @@ import { SessionFacade } from '../../core/session/session-facade';
 import { CredentialsStore } from '../../core/session/credentials-store';
 import { API_BASE_URL } from '../../core/api/runtime-config';
 import { ProcessingPage } from './processing-page';
-beforeEach(()=>TestBed.configureTestingModule({imports:[ProcessingPage],providers:[provideRouter([]),provideHttpClient(),provideHttpClientTesting(),
-  {provide:API_BASE_URL,useValue:'http://localhost:8080/api/v1'}]}));
+beforeEach(()=>{localStorage.clear();TestBed.configureTestingModule({imports:[ProcessingPage],providers:[provideRouter([]),provideHttpClient(),provideHttpClientTesting(),
+  {provide:API_BASE_URL,useValue:'http://localhost:8080/api/v1'}]});});
 function setup(retryable:boolean){
   const facade=TestBed.inject(SessionFacade);
   TestBed.inject(CredentialsStore).save({sessionId:initial.sessionId,token:'A'.repeat(43),expiresAt:initial.expiresAt});

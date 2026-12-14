@@ -15,6 +15,7 @@ function pending():SessionSnapshot{
     progress:{...initial.progress,currentStep:'PREPARATION',currentFieldId:null,canExport:false},pollAfterSeconds:2} as SessionSnapshot;
 }
 beforeEach(()=>{
+  localStorage.clear();
   vi.useFakeTimers();
   TestBed.configureTestingModule({providers:[provideHttpClient(),provideHttpClientTesting(),DocumentPolling,
     {provide:API_BASE_URL,useValue:'http://localhost:8080/api/v1'}]});

@@ -5,7 +5,7 @@ import { provideRouter } from '@angular/router';
 import { beforeEach, expect, it } from 'vitest';
 import { PreparePage } from './prepare-page';
 import { SessionFacade } from '../../core/session/session-facade';
-beforeEach(()=>TestBed.configureTestingModule({imports:[PreparePage],providers:[provideRouter([]),provideHttpClient(),provideHttpClientTesting()]}));
+beforeEach(()=>{localStorage.clear();TestBed.configureTestingModule({imports:[PreparePage],providers:[provideRouter([]),provideHttpClient(),provideHttpClientTesting()]});});
 it('offers native input with constraints and public blank fictional template',async()=>{
   const fixture=TestBed.createComponent(PreparePage);fixture.componentInstance.capture.set(true);fixture.detectChanges();
   const input=fixture.nativeElement.querySelector('input[type=file]') as HTMLInputElement;

@@ -10,6 +10,7 @@ import { SessionSnapshot, UploadAuthorized } from '../api/api.models';
 import { DocumentUpload } from '../documents/document-upload';
 const transport={send:vi.fn().mockResolvedValue(undefined)};
 beforeEach(()=>{
+  localStorage.clear();
   transport.send.mockClear();
   TestBed.configureTestingModule({providers:[provideHttpClient(),provideHttpClientTesting(),
     {provide:API_BASE_URL,useValue:'http://localhost:8080/api/v1'},{provide:DocumentUpload,useValue:transport}]});

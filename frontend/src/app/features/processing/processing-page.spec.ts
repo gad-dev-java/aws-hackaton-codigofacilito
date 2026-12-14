@@ -11,6 +11,7 @@ import { CredentialsStore } from '../../core/session/credentials-store';
 import { AnnouncementService } from '../../core/accessibility/announcement.service';
 import { ProcessingPage } from './processing-page';
 it('announces a stage once and waits for the person to enter questions after READY',()=>{
+  localStorage.clear();
   const say=vi.fn();
   TestBed.configureTestingModule({imports:[ProcessingPage],providers:[provideRouter([]),provideHttpClient(),provideHttpClientTesting(),
     {provide:API_BASE_URL,useValue:'http://localhost:8080/api/v1'},{provide:AnnouncementService,useValue:{say}}]});
