@@ -21,6 +21,12 @@ class DocumentPreflightTest(unittest.TestCase):
         result,report=self.run_offline(self.observations())
         self.assertEqual(result.returncode,0,result.stderr);self.assertEqual(report["provenance"],"OFFLINE_OBSERVATIONS")
         self.assertNotIn("serviceProbe",report);self.assertEqual(report["bedrockRemaining"],17)
+    def test_account_budget_without_optional_cost_filters_is_valid(self):
+        data=self.observations();data["budget"]["Budget"].pop("CostFilters")
+        result,report=self.run_offline(data)
+        self.assertEqual(result.returncode,0,result.stderr)
+        self.assertTrue(report["checks"]["accountBudget"])
+
     def test_wrong_bucket_budget_region_and_exhaustion_block(self):
         for field in ["bucket","budget","capacity","model"]:
             with self.subTest(field=field):

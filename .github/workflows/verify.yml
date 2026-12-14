@@ -94,6 +94,12 @@ jobs:
         run: |
           python scripts/build-release-artifact.py --directory .local/release --revision "$(git rev-parse HEAD)" --build-kind CI
           python scripts/verify-release-artifact.py --directory .local/release --expected-revision "$(git rev-parse HEAD)" --require-feature 002
+      - name: Verified artifact accessibility
+        run: |
+          python scripts/extract-release-runtime.py --artifact .local/release --stage .local/release-runtime --revision "$(git rev-parse HEAD)"
+          ln -s "$PWD/frontend/node_modules" .local/release-runtime/tools/frontend/node_modules
+          cd .local/release-runtime/tools/frontend
+          npx playwright test --config playwright.release.config.ts --workers=1
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: release-${{ github.sha }}
