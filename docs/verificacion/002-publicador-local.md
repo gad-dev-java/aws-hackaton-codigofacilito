@@ -32,3 +32,9 @@ Reactor completo final: common13 + worker49 + API58 =120 pruebasJava, cero
 fallos/errores/omitidas. ZIP API/worker, conversiónS3 real del adaptador y recursos
 Java/Angular verificados. SAM lint/cfn-guard PASS. Artefacto local completo obtuvo
 CANDIDATE_PASS; no es un artefactoCI ni se publicó.
+
+CI funcional17335976084fa533002f44ff7b9a5d29fb1662a5: runs49308944346 y49308963845
+PASS. La regresión adicional del presupuesto eleva las pruebasPython a25; el
+preflight del CLI compilado se vuelve a ejecutar tras empaquetar. El frontend
+extraído se probó en Chromium/WebKit, cuatro ejecuciones adicionalesPASS.
+La pruebaAWS encontró un bloqueoSCP real enT057; véase002-aws-preflight.md.

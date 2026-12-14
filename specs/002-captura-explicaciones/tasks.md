@@ -168,6 +168,12 @@ Tres módulos com.pasoclaro: common/api/worker; SPA en frontend. No añadir voz0
 
 - [ ] T057 Ejecutar la herramienta preflight ya creada para perfil/región, cuota compartida, permisos reales OCR/IA, presupuesto y consumo remanente. Contabilizar llamada mínima y redactar secretos; registrar bloqueos sin cambiar modelo/región ni resetear contadores. No crear o modificar scripts durante esta ejecución. Archivos: scripts/verify-document-services.ps1, docs/verificacion/002-aws-preflight.md. Trazabilidad: research R01/R11/R12; quickstart §6 Depende de T056.
 
+**BloqueoT057 observado2026-12-14:** CI1733597 aprobado y metadatosAWS PASS; Textract
+DetectDocumentText denegado explícitamente porSCP. Usuario gestionará habilitación
+en la cuenta actual. Sin invocaciónBedrock ni publicación002. Evidencia:
+[preflightAWS](../../docs/verificacion/002-aws-preflight.md). No cerrarT057 ni
+continuar sus dependientes hasta repetir satisfactoriamente la prueba de servicios.
+
 - [ ] T058 Preparar/revisar PR feature y release Gitflow con versiónSemVer, commits de merge y reintegraciones/tag trazables; incluir todo código/herramientas de T052–T056 y esperar CI final de la revisión publicable/tag. PR borrador por defecto. Después, solo ejecutar herramientas aprobadas y registrar evidencia; cualquier corrección de código exige PR, nuevo CI y nuevo tag, nunca mover el tag aprobado. Archivos: docs/gitflow.md, backend/pom.xml, README.md. Trazabilidad: Constitución VII; plan: revisión aprobada Depende de T057, T055, T056.
 
 - [ ] T059 Ejecutar la herramienta aprobada de auditoría SAM/change set: sin ciclos/reemplazo, bucket exacto, roles/async/cifrado/versiones/lifecycle/CORS/CSP y sin reservas incompatibles. Registrar revisión/hash y procedimiento idempotente antes de aplicar; no cambiar el script tras el tag. Archivos: scripts/verify-aws-deployment.ps1, docs/verificacion/002-infraestructura.md. Trazabilidad: research R11; FR-008 Depende de T058.
