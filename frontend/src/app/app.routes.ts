@@ -14,6 +14,12 @@ const sessionGuard:CanActivateFn=async(route)=>{
     if(target==='/avance-no-disponible')return router.parseUrl(target);
   }
   const snapshot=session.snapshot()!;
+  if(snapshot.progress.currentStep==='PREPARATION'){
+    const target=snapshot.source.document?'/procesando':'/preparar?modo=captura';
+    if(route.routeConfig?.path!=='procesando')return router.parseUrl(target);
+    if(!snapshot.source.document)return router.parseUrl(target);
+  }
+
   if(route.params['fieldId'] && !FIELD_IDS.includes(route.params['fieldId'] as FieldId))
     return router.parseUrl('/responder/'+(snapshot.progress.currentFieldId??'nombreCompleto'));
   if(route.routeConfig?.path==='revision' && !snapshot.progress.canExport)
@@ -25,6 +31,7 @@ const leaveQuestion:CanDeactivateFn<QuestionPage>=(page,_route,_state,next)=>pag
 export const routes:Routes=[
   {path:'',loadComponent:()=>import('./features/home/home-page').then(m=>m.HomePage),pathMatch:'full'},
   {path:'preparar',loadComponent:()=>import('./features/prepare/prepare-page').then(m=>m.PreparePage)},
+  {path:'procesando',loadComponent:()=>import('./features/processing/processing-page').then(m=>m.ProcessingPage),canActivate:[sessionGuard]},
   {path:'retomar',loadComponent:()=>import('./features/resume/resume-page').then(m=>m.ResumePage)},
   {path:'avance-no-disponible',loadComponent:()=>import('./features/unavailable/unavailable-page').then(m=>m.UnavailablePage)},
   {path:'responder/:fieldId',component:QuestionPage,canActivate:[sessionGuard],canDeactivate:[leaveQuestion]},

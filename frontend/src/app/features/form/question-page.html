@@ -1,11 +1,13 @@
 @if(session.snapshot(); as snapshot) {
+  @if(explanation(); as activeGuide) {
   <button class="back-link" (click)="back()" [disabled]="session.busy() || !!session.pending()">← Volver</button>
   <div class="journey-layout">
     <section class="question-panel">
       <p class="eyebrow" aria-hidden="true">Pregunta {{field().order}} de 6 · {{field().required ? 'Obligatoria' : 'Opcional'}}</p>
       <progress [value]="field().order" max="6" aria-label="Posición en el formulario"></progress>
       <h1 tabindex="-1"><span class="cdk-visually-hidden">Pregunta {{field().order}} de 6, {{field().required ? 'obligatoria' : 'opcional'}}. </span>{{field().question}}</h1>
-      <p id="answer-help" class="lead">{{explanation().explanation}}</p>
+      <p class="small muted">{{snapshot.guide.origin === 'GENERATED' ? 'Explicación de tu captura' : 'Ayuda del ejemplo'}}</p>
+      <p id="answer-help" class="lead">{{activeGuide.explanation}}</p>
       @if(field().kind === 'TEXT') {
         <label for="answer-text" class="field-label">{{field().label}}</label>
         <input id="answer-text" class="field-input" type="text" autocomplete="off" spellcheck="false"
@@ -51,7 +53,7 @@
         </div>
       }
       <p class="small muted">Solo se confirma cuando recibes la respuesta de guardado.</p>
-      <details><summary>Ver la instrucción original</summary><p>{{explanation().source.text}}</p><p class="small muted">Formulario de prueba · página 1</p></details>
+      <details><summary>Ver la instrucción original</summary><p>{{activeGuide.source.text}}</p><p class="small muted" [attr.data-document-id]="activeGuide.source.documentId">{{snapshot.guide.origin === 'GENERATED' ? 'Tu captura: ' + snapshot.source.document?.fileName : 'Plantilla de ejemplo'}} · página {{activeGuide.source.pageNumber}}</p></details>
     </section>
     <aside class="card journey-aside">
       <p class="eyebrow">Tu avance</p><h2>Inscripción de prueba</h2>
@@ -61,4 +63,12 @@
       @if(!session.credentials.recoveryAvailable()) {<p class="error small">El acceso no se puede guardar en este navegador. No cierres la página si quieres conservar este avance.</p>}
     </aside>
   </div>
+  } @else {
+    <section class="question-panel">
+      <h1 tabindex="-1">La guía todavía no está disponible.</h1>
+      <p>Conservamos tus respuestas y tus cambios sin confirmar. Revisa la preparación antes de continuar.</p>
+      <a class="button" [routerLink]="snapshot.source.document ? '/procesando' : '/preparar'">Revisar preparación</a>
+    </section>
+  }
+
 }

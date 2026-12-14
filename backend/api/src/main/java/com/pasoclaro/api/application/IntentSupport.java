@@ -14,7 +14,9 @@ public class IntentSupport {
     private final DynamoSessionRepository repository;
     private final JsonMapper json;
     public IntentSupport(DynamoSessionRepository repository,JsonMapper json) { this.repository=repository;this.json=json; }
-    public record Reply(int status,String body,boolean replayed) {}
+    public record Reply(int status,String body,boolean replayed) {
+        @Override public String toString(){return "Reply[status="+status+",replayed="+replayed+"]";}
+    }
     public UUID key(String raw) {
         try {
             UUID key=UUID.fromString(raw);

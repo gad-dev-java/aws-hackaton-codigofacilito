@@ -14,7 +14,7 @@
   <version>0.1.7</version>
   <packaging>pom</packaging>
   <name>PasoClaro</name>
-  <modules><module>common</module><module>api</module></modules>
+  <modules><module>common</module><module>api</module><module>worker</module></modules>
   <properties>
     <java.version>21</java.version>
     <maven.compiler.release>21</maven.compiler.release>
@@ -23,6 +23,8 @@
     <jackson-2-bom.version>2.22.4</jackson-2-bom.version>
     <aws-sdk.version>2.60.4</aws-sdk.version>
     <spring-cloud-function.version>5.0.6</spring-cloud-function.version>
+    <lambda-core.version>1.4.0</lambda-core.version>
+    <lambda-serialization.version>1.4.1</lambda-serialization.version>
     <lambda-adapter.version>3.0.4</lambda-adapter.version>
     <springdoc.version>3.0.3</springdoc.version>
     <pdfbox.version>3.0.8</pdfbox.version>

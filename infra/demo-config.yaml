@@ -22,7 +22,9 @@ compute:
   documentProcessor:
     memoryMiB: 1024
     timeoutSeconds: 90
-    reservedConcurrency: 2
+    reservedConcurrency: null
+    concurrencyMode: ACCOUNT_SHARED
+    logicalProcessingSlots: 2
     asyncMaximumRetryAttempts: 0
     asyncMaximumEventAgeSeconds: 120
     jobDeadlineSeconds: 300

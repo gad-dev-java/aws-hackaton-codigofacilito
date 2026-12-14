@@ -21,6 +21,7 @@ public class IdempotencyItem {
     private String body;
     private Boolean generationReserved;
     private Long expiresAt;
+
     @DynamoDbPartitionKey @DynamoDbAttribute("PK") public String getPk() { return pk; }
     @DynamoDbSortKey @DynamoDbAttribute("SK") public String getSk() { return sk; }
 }

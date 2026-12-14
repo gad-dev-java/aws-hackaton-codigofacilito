@@ -12,7 +12,7 @@ public final class SessionRequests {
     public record Create(
             @NotBlank @Pattern(regexp = "taller-demo") String templateId,
             @NotBlank @Pattern(regexp = "v1") String templateVersion,
-            @NotBlank @Pattern(regexp = "EXAMPLE") String inputMode) {}
+            @NotBlank @Pattern(regexp = "EXAMPLE|UPLOAD") String inputMode) {}
     public record Save(
             @com.fasterxml.jackson.annotation.JsonProperty(required=true) @Size(max = 1024) String value,
             @NotNull @AssertTrue Boolean confirmed,

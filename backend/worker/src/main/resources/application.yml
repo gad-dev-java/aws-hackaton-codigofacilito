@@ -1,0 +1,16 @@
+spring:
+  application:
+    name: pasoclaro-document-processor
+  main:
+    web-application-type: none
+  profiles:
+    default: lambda
+  config:
+    import: classpath:demo-config.yaml
+  cloud:
+    function:
+      definition: processDocument
+logging:
+  level:
+    root: WARN
+    com.pasoclaro.worker.application.DocumentProcessor: INFO

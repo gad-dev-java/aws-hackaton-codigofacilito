@@ -1,15 +1,27 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { API_BASE_URL } from './runtime-config';
-import { ExportResource, FieldId, SaveAnswerRequest, SessionCreated, SessionSnapshot } from './api.models';
+import { ExportResource, FieldId, SaveAnswerRequest, SessionCreated, SessionSnapshot, UploadRequest, UploadAuthorized, RetryAnalysisRequest, UseExampleRequest } from './api.models';
 
 @Injectable({ providedIn: 'root' })
 export class SessionApi {
   private readonly http = inject(HttpClient);
   readonly base = inject(API_BASE_URL);
-  create() {
+  create(inputMode: 'EXAMPLE' | 'UPLOAD' = 'EXAMPLE') {
     return this.http.post<SessionCreated>(this.base + '/sessions',
-      { templateId: 'taller-demo', templateVersion: 'v1', inputMode: 'EXAMPLE' }, { observe: 'response', timeout: 28000 });
+      { templateId: 'taller-demo', templateVersion: 'v1', inputMode }, { observe: 'response', timeout: 28000 });
+  }
+  authorizeUpload(sessionId: string, body: UploadRequest, key: string) {
+    return this.http.post<UploadAuthorized>(this.path(sessionId) + '/upload', body,
+      { observe: 'response', timeout: 28000, headers: { 'Idempotency-Key': key } });
+  }
+  retryAnalysis(sessionId:string,body:RetryAnalysisRequest,key:string){
+    return this.http.post<SessionSnapshot>(this.path(sessionId)+'/analysis/retry',body,
+      {observe:'response',timeout:28000,headers:{'Idempotency-Key':key}});
+  }
+  useExample(sessionId:string,body:UseExampleRequest,key:string){
+    return this.http.post<SessionSnapshot>(this.path(sessionId)+'/example',body,
+      {observe:'response',timeout:28000,headers:{'Idempotency-Key':key}});
   }
   get(sessionId: string) {
     return this.http.get<SessionSnapshot>(this.path(sessionId), { observe: 'response', timeout: 28000 });

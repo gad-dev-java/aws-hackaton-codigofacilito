@@ -18,6 +18,7 @@ jobs:
     env:
       SAM_CLI_TELEMETRY: '0'
       MVNW_VERBOSE: 'true'
+      AWS_EC2_METADATA_DISABLED: 'true'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
@@ -36,31 +37,35 @@ jobs:
           npm install --global npm@11.21.1
           python -m pip install -r scripts/requirements-verification.txt
           python -m pip install aws-sam-cli==1.174.1
-          chmod +x backend/mvnw
           mkdir -p .local/verification
       - name: Contracts and immutable template
         run: |
           node scripts/finalize-template-manifest.mjs --check
           python scripts/verify-contracts.py
           python -B -m unittest discover -s scripts/tests -p 'test_*.py' -v
-          node --test scripts/tests/performance-public.test.mjs
+          node --test scripts/tests/*.test.mjs
           sam validate --lint --template-file infra/template.yaml --region us-east-2
       - name: Persistent local services
         run: docker compose -f infra/local/compose.yaml up -d
       - name: Initialize local database
         shell: pwsh
         run: ./scripts/local-init.ps1
+      - name: Real local deployment drain
+        run: DOCUMENT_DYNAMO_LOCAL_TEST=1 node --test scripts/tests/drain-local.integration.mjs
       - name: Maven local and Lambda
         run: |
           for attempt in 1 2 3; do
-            if ./backend/mvnw -v; then break; fi
+            if bash ./backend/mvnw -v; then break; fi
             if [ "$attempt" -eq 3 ]; then exit 1; fi
             sleep 2
           done
-          ./backend/mvnw -B -ntp -f backend/pom.xml verify
+          python scripts/stamp-build-revision.py --revision "$(git rev-parse HEAD)"
+          bash ./backend/mvnw -B -ntp -f backend/pom.xml verify
           cp backend/api/target/pasoclaro-api-local.jar .local/pasoclaro-api-local.jar
-          ./backend/mvnw -B -ntp -f backend/pom.xml -Plambda package -DskipTests
+          bash ./backend/mvnw -B -ntp -f backend/pom.xml -Plambda package -DskipTests
           python scripts/verify-lambda-zip.py
+          python scripts/verify-worker-zip.py
+          python -B -m unittest discover -s scripts/tests -p test_document_preflight.py -v
           mkdir -p .local/lambda-runtime
           unzip -q backend/api/target/pasoclaro-api-lambda.zip -d .local/lambda-runtime
           java --class-path '.local/lambda-runtime:.local/lambda-runtime/lib/*' scripts/ZipStartupSmoke.java
@@ -87,15 +92,14 @@ jobs:
           npx playwright test --workers=1
       - name: Record artifact revision and hashes
         run: |
-          mkdir -p .local/release
-          git rev-parse HEAD > .local/release/source-revision.txt
-          cp infra/template.yaml .local/release/template.yaml
-          cp backend/api/target/pasoclaro-api-lambda.zip .local/release/
-          cd frontend/dist/pasoclaro/browser
-          zip -qr ../../../../.local/release/frontend.zip .
-          cd ../../../..
-          sha256sum .local/release/* > .local/release/SHA256SUMS
-          python scripts/verify-release-artifact.py --directory .local/release --expected-revision "$(git rev-parse HEAD)"
+          python scripts/build-release-artifact.py --directory .local/release --revision "$(git rev-parse HEAD)" --build-kind CI
+          python scripts/verify-release-artifact.py --directory .local/release --expected-revision "$(git rev-parse HEAD)" --require-feature 002
+      - name: Verified artifact accessibility
+        run: |
+          python scripts/extract-release-runtime.py --artifact .local/release --stage .local/release-runtime --revision "$(git rev-parse HEAD)"
+          ln -s "$PWD/frontend/node_modules" .local/release-runtime/tools/frontend/node_modules
+          cd .local/release-runtime/tools/frontend
+          npx playwright test --config playwright.release.config.ts --workers=1
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: release-${{ github.sha }}

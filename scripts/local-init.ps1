@@ -46,6 +46,19 @@ try {
     if ($LASTEXITCODE -ne 0 -and "$seedResult" -notmatch 'ConditionalCheckFailedException') {
         throw 'No se pudo inicializar el control local.'
     }
+    $controlKeyFile=Join-Path $localRoot 'control-key.json'
+    $controlValuesFile=Join-Path $localRoot 'control-update-values.json'
+    [IO.File]::WriteAllText($controlKeyFile,'{"PK":{"S":"CONTROL#DEMO"},"SK":{"S":"LIMITS"}}',[Text.UTF8Encoding]::new($false))
+    [IO.File]::WriteAllText($controlValuesFile,'{":zero":{"N":"0"}}',[Text.UTF8Encoding]::new($false))
+    & aws dynamodb update-item --endpoint-url $endpointText --region us-east-1 --table-name $TableName --key "file://$controlKeyFile" --update-expression 'SET analysisAttempts=if_not_exists(analysisAttempts,:zero),bedrockInvocations=if_not_exists(bedrockInvocations,:zero)' --expression-attribute-values "file://$controlValuesFile" --condition-expression 'attribute_exists(PK)' --output json | Out-Null
+    if($LASTEXITCODE -ne 0){throw 'No se pudieron ampliar contadores locales.'}
+    foreach($slotNumber in @(1,2)) {
+        $slotFile=Join-Path $localRoot ('worker-slot-'+$slotNumber+'.json')
+        $slotItem=@{PK=@{S='CONTROL#WORKER'};SK=@{S=('SLOT#'+$slotNumber)}}
+        [IO.File]::WriteAllText($slotFile,($slotItem|ConvertTo-Json -Compress),[Text.UTF8Encoding]::new($false))
+        $slotResult=& aws dynamodb put-item --endpoint-url $endpointText --region us-east-1 --table-name $TableName --item "file://$slotFile" --condition-expression 'attribute_not_exists(PK)' --output json 2>&1
+        if($LASTEXITCODE -ne 0 -and "$slotResult" -notmatch 'ConditionalCheckFailedException'){throw 'No se pudo preparar el slot local.'}
+    }
     $templateRoot = Join-Path $projectRoot 'templates/taller-demo/v1'
     if (Test-Path -LiteralPath $templateRoot) {
         $manifestScript = Join-Path $projectRoot 'scripts/finalize-template-manifest.mjs'

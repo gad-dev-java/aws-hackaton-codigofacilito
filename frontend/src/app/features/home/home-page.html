@@ -10,6 +10,7 @@
       } @else {
         <a routerLink="/preparar" class="button">Comenzar el ejemplo <span aria-hidden="true">→</span></a>
       }
+      <a routerLink="/preparar" [queryParams]="{modo:'captura'}" class="button-secondary">Subir el formulario</a>
     </div>
     <p class="small muted">Sin crear una cuenta. Con ayuda escrita en cada paso.</p>
   </div>

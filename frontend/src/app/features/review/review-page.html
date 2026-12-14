@@ -1,4 +1,5 @@
 @if(session.snapshot(); as snapshot) {
+  @if(session.guideReady()) {
   <p class="eyebrow">Antes de terminar</p>
   <h1 tabindex="-1">Revisa tus respuestas.</h1>
   <p class="lead">Comprueba que todo esté como quieres. Puedes editar cualquier respuesta.</p>
@@ -28,4 +29,10 @@
   <div class="actions">
     <button class="button" [disabled]="!reviewed() || session.busy() || session.hasDrafts() || !!session.pending()" (click)="finish()">Generar mi PDF de prueba →</button>
   </div>
+  } @else {
+    <h1 tabindex="-1">Estamos preparando tu guía.</h1>
+    <p>Conservamos tus respuestas. Espera la preparación antes de revisar o descargar el PDF.</p>
+    <a class="button" routerLink="/procesando">Revisar preparación</a>
+  }
+
 }

@@ -1,0 +1,40 @@
+<section class="question-panel">
+  <p class="eyebrow">Tu captura, paso a paso</p>
+  <h1 tabindex="-1">Estamos preparando tu formulario.</h1>
+  <p class="lead">{{stage()}}</p>
+  @if(document(); as doc) {
+    <p>Archivo: <strong>{{doc.fileName}}</strong></p>
+    @if(doc.problem; as problem) {<p class="error">{{problem.message}}</p>}
+  }
+  @if(!ready() && !document()?.problem && !polling.timedOut() && !polling.error()) {
+    <progress aria-label="Preparación en curso"></progress>
+  }
+  @if(polling.timedOut()) {
+    <p class="notice">Aún no hemos confirmado el resultado. Puedes consultar de nuevo; tus respuestas se conservan.</p>
+  }
+  @if(polling.error(); as error) {<p class="error">{{error.detail}}</p>}
+  @if(session.uploadPhase()==='UNCERTAIN') {
+    <p class="notice">La subida no está confirmada. Consulta el avance antes de decidir si vuelves a enviar el archivo.</p>
+  }
+  @if(session.uploadPhase()==='EXPIRED') {
+    <p class="notice">La autorización venció. Elegir una nueva captura consume otro de los tres intentos disponibles.</p>
+  }
+  @if(session.uploadPhase()==='AUTHORIZED' && document()?.status==='AWAITING_UPLOAD') {
+    <p class="notice">Recuperamos la autorización. Confirma si quieres enviar el archivo elegido.</p>
+    <button class="button" [disabled]="session.busy()" (click)="sendAuthorized()">Enviar archivo autorizado</button>
+  }
+  <app-operation-status (confirmed)="afterOperation()" (failed)="failed()" />
+  <div class="actions">
+    @if(ready()) {
+      <a class="button" [routerLink]="nextPath()">{{session.snapshot()?.progress?.confirmedCount ? 'Continuar mi avance' : 'Empezar a responder'}}</a>
+    } @else {
+      <button class="button-secondary" [disabled]="polling.waiting() || session.busy()" (click)="consult()">Consultar de nuevo</button>
+    }
+    <a class="button-secondary" routerLink="/preparar" [queryParams]="{modo:'captura'}">Cambiar archivo</a>
+    @if(document()?.status==='FAILED' && document()?.problem?.retryable && document()?.problem?.actions?.includes('RETRY_ANALYSIS')) {
+      <button class="button" [disabled]="session.busy() || !!session.pending()" (click)="retryAnalysis()">Reintentar análisis</button>
+    }
+    <button class="button-quiet" [disabled]="session.busy() || !!session.pending()" (click)="useExample()">Usar el ejemplo</button>
+  </div>
+  <p class="small muted">No completamos respuestas a partir del archivo. Tú decides y confirmas cada pregunta.</p>
+</section>

@@ -1,0 +1,64 @@
+# PasoClaro approved invariants. Local policy checks, not evidence of deployed IAM.
+let buckets = Resources.*[ Type == 'AWS::S3::Bucket' ]
+rule private_versioned_session_bucket when %buckets !empty {
+    %buckets {
+        DeletionPolicy == 'Retain'
+        UpdateReplacePolicy == 'Retain'
+        Properties {
+            BucketName !exists
+            PublicAccessBlockConfiguration {
+                BlockPublicAcls == true
+                IgnorePublicAcls == true
+                BlockPublicPolicy == true
+                RestrictPublicBuckets == true
+            }
+            VersioningConfiguration.Status == 'Enabled'
+            BucketEncryption.ServerSideEncryptionConfiguration[*].ServerSideEncryptionByDefault.SSEAlgorithm == 'AES256'
+            CorsConfiguration.CorsRules[*] {
+                AllowedOrigins[0]."Fn::Sub" == 'https://main.${WebApp.DefaultDomain}'
+                AllowedMethods[*] == 'POST'
+                AllowedHeaders[*] == 'Content-Type'
+            }
+            LifecycleConfiguration.Rules[*].Prefix IN ['uploads/', 'analyses/', 'exports/']
+        }
+    }
+}
+rule table_continuity {
+    Resources.SessionTable {
+        DeletionPolicy == 'Retain'
+        UpdateReplacePolicy == 'Retain'
+        Properties {
+            BillingMode == 'PAY_PER_REQUEST'
+            TimeToLiveSpecification.Enabled == true
+            SSESpecification.SSEEnabled == true
+        }
+    }
+}
+rule bounded_independent_worker {
+    Resources.DocumentFunction.Properties {
+        Timeout == 90
+        ReservedConcurrentExecutions !exists
+        Events !exists
+        Handler == 'org.springframework.cloud.function.adapter.aws.FunctionInvoker::handleRequest'
+        EventInvokeConfig {
+            MaximumRetryAttempts == 0
+            MaximumEventAgeInSeconds == 120
+        }
+        Environment.Variables {
+            MAIN_CLASS == 'com.pasoclaro.worker.WorkerApplication'
+            SPRING_PROFILES_ACTIVE == 'lambda'
+            SPRING_CLOUD_FUNCTION_DEFINITION == 'processDocument'
+        }
+    }
+    Resources.DocumentInvokePermission.Properties {
+        Action == 'lambda:InvokeFunction'
+        Principal == 's3.amazonaws.com'
+        SourceAccount exists
+        SourceArn exists
+    }
+    Resources.DocumentLogGroup.Properties.RetentionInDays == 7
+    Resources.ProjectBudget.Properties.Budget.BudgetLimit {
+        Amount == 10
+        Unit == 'USD'
+    }
+}

@@ -68,14 +68,10 @@ public class DynamoSessionRepository {
         return json.convertValue(plain, Session.class);
     }
     public Optional<IdempotentIntent> intent(UUID sessionId, UUID id) {
-        var item = intents.getItem(b -> b.consistentRead(true)
-                .key(Key.builder().partitionValue(partition(sessionId)).sortValue("IDEMP#" + id).build()));
-        if (item == null) return Optional.empty();
-        return Optional.of(new IdempotentIntent(UUID.fromString(item.getIdempotencyKey()),
-                item.getRequestHash(), item.getStatus(), item.getLeaseOwner(),
-                item.getLeaseUntil() == null ? 0 : item.getLeaseUntil(),
-                item.getResponseStatus() == null ? 0 : item.getResponseStatus(), item.getBody(),
-                Boolean.TRUE.equals(item.getGenerationReserved()), item.getExpiresAt()));
+        var raw=client.getItem(b->b.tableName(table).key(key(sessionId,"IDEMP#"+id)).consistentRead(true)).item();
+        if(raw.isEmpty())return Optional.empty();
+        var plain=plainMap(raw);plain.remove("PK");plain.remove("SK");
+        return Optional.of(json.convertValue(plain,IdempotentIntent.class));
     }
     private Map<String, AttributeValue> attributes(Object object, int limit) {
         String encoded = json.writeValueAsString(object);
@@ -143,10 +139,20 @@ public class DynamoSessionRepository {
         }
     }
     /** Protect every independently mutable part, including leases and counters at the same revision. */
+    public Session advance(Session before,Session after) {
+        var minimum=before.updatedAt().plusMillis(1);
+        var now=clock.instant();
+        return after.toBuilder().stateVersion(before.stateVersionValue()+1)
+                .updatedAt(now.isAfter(minimum)?now:minimum).build();
+    }
     public TransactWriteItem compareAndSet(Session before, Session after) {
         var original=attributes(before,config.storage().dynamodb().metaMaxBytes());
         var values=new LinkedHashMap<String,AttributeValue>();
+        if(after.stateVersion()==null || after.stateVersionValue()!=before.stateVersionValue()+1)
+            throw new IllegalArgumentException("META debe avanzar su versión de estado");
         values.put(":oldRevision",value(before.revision()));
+        String versionCondition=before.stateVersion()==null?"attribute_not_exists(#stateVersion)":"#stateVersion=:oldStateVersion";
+        if(before.stateVersion()!=null)values.put(":oldStateVersion",value(before.stateVersion()));
         values.put(":oldUsage",original.get("usage"));
         values.put(":oldLease",original.get("exportLease"));
         values.put(":oldExport",original.get("export"));
@@ -154,34 +160,49 @@ public class DynamoSessionRepository {
         values.put(":now",value(clock.instant().getEpochSecond()));
         values.put(":hash",value(before.tokenHash()));
         return update(after,
-                "#revision=:oldRevision AND #usage=:oldUsage AND exportLease=:oldLease AND #export=:oldExport"
+                "("+versionCondition+") AND #revision=:oldRevision AND #usage=:oldUsage AND exportLease=:oldLease AND #export=:oldExport"
                 +" AND accessState=:active AND expiresAt>:now AND tokenHash=:hash", values,
-                Map.of("#revision","revision","#usage","usage","#export","export"));
+                Map.of("#revision","revision","#usage","usage","#export","export","#stateVersion","stateVersion"));
     }
-    public void replaceWithMarker(UUID id, Map<String, AttributeValue> marker, String tokenHash) {
-        client.putItem(b -> b.tableName(table).item(marker).conditionExpression("tokenHash=:hash AND expiresAt>:now")
-                .expressionAttributeValues(Map.of(":hash", value(tokenHash), ":now", value(clock.instant().getEpochSecond()))));
+    /** Every lease/reservation writer advances META, so a losing revoker must recalculate. */
+    public boolean replaceWithMarker(UUID id,Map<String,AttributeValue> before,Map<String,AttributeValue> marker,CleanupBudget budget) {
+        var values=new LinkedHashMap<String,AttributeValue>();
+        values.put(":hash",before.get("tokenHash"));values.put(":access",before.get("accessState"));
+        values.put(":now",value(clock.instant().getEpochSecond()));
+        var version=before.get("stateVersion");
+        String guard=version==null?"attribute_not_exists(#version)":"#version=:version";
+        if(version!=null)values.put(":version",version);
+        var remaining=budget.remaining();
+        try {
+            client.putItem(b->b.tableName(table).item(marker)
+                .conditionExpression("tokenHash=:hash AND accessState=:access AND expiresAt>:now AND ("+guard+")")
+                .expressionAttributeNames(Map.of("#version","stateVersion")).expressionAttributeValues(values)
+                .overrideConfiguration(o->o.apiCallTimeout(remaining).apiCallAttemptTimeout(remaining)));
+            return true;
+        } catch(ConditionalCheckFailedException conflict){return false;}
     }
-    public void cleanupState(UUID id, String state) {
-        client.updateItem(b -> b.tableName(table).key(key(id, "META"))
-                .updateExpression("SET cleanupState=:state").conditionExpression("accessState=:revoked")
-                .expressionAttributeValues(Map.of(":state", value(state), ":revoked", value("REVOKED"))));
-    }
-    public boolean deleteIntents(UUID id, Instant deadline) {
-        Map<String, AttributeValue> last = Map.of();
+    public List<Map<String,AttributeValue>> dependents(UUID id,CleanupBudget budget) {
+        var result=new java.util.ArrayList<Map<String,AttributeValue>>();
+        Map<String,AttributeValue> last=Map.of();
         do {
-            if (!clock.instant().isBefore(deadline)) return false;
-            var start = last;
-            var page = client.query(b -> b.tableName(table).consistentRead(true)
-                    .keyConditionExpression("PK=:pk AND begins_with(SK,:sort)")
-                    .expressionAttributeValues(Map.of(":pk", value(partition(id)), ":sort", value("IDEMP#")))
-                    .exclusiveStartKey(start.isEmpty()?null:start).limit(25));
-            for (var item : page.items()) {
-                if (!clock.instant().isBefore(deadline)) return false;
-                client.deleteItem(b -> b.tableName(table).key(Map.of("PK", item.get("PK"), "SK", item.get("SK"))));
+            var remaining=budget.remaining();var start=last;
+            var page=client.query(b->b.tableName(table).consistentRead(true).keyConditionExpression("PK=:pk")
+                .expressionAttributeValues(Map.of(":pk",value(partition(id)))).exclusiveStartKey(start.isEmpty()?null:start).limit(25)
+                .overrideConfiguration(o->o.apiCallTimeout(remaining).apiCallAttemptTimeout(remaining)));
+            for(var row:page.items()){
+                String sort=row.get("SK").s();
+                if(sort.startsWith("DOC#") || sort.startsWith("IDEMP#"))result.add(row);
             }
-            last = page.lastEvaluatedKey();
-        } while (last != null && !last.isEmpty());
-        return true;
+            last=page.lastEvaluatedKey();
+        }while(last!=null && !last.isEmpty());
+        budget.remaining();return result;
+    }
+    public boolean deleteDependents(UUID id,CleanupBudget budget) {
+        for(var row:dependents(id,budget)){
+            var remaining=budget.remaining();
+            client.deleteItem(b->b.tableName(table).key(Map.of("PK",row.get("PK"),"SK",row.get("SK")))
+                .overrideConfiguration(o->o.apiCallTimeout(remaining).apiCallAttemptTimeout(remaining)));
+        }
+        return dependents(id,budget).isEmpty();
     }
 }

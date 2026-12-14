@@ -3,7 +3,8 @@ param(
     [Parameter(Mandatory)][string]$AwsProfile,
     [Parameter(Mandatory)][string]$AssetDirectory,
     [ValidateSet('legacy-v1','content-addressed-v1')][string]$Format='content-addressed-v1',
-    [string]$Region='us-east-2'
+    [string]$Region='us-east-2',
+    [string]$OutputPath
 )
 $ErrorActionPreference='Stop'
 $root=Split-Path $PSScriptRoot -Parent
@@ -23,8 +24,14 @@ $prefix='templates/taller-demo/v1/'
 if($Format -eq 'content-addressed-v1'){$prefix+='bundles/'+$bundleHash+'/'}
 $versioning=& aws s3api get-bucket-versioning --bucket $BucketName --profile $AwsProfile --region $Region --output json
 if ($LASTEXITCODE -ne 0 -or ($versioning|ConvertFrom-Json).Status -ne 'Enabled') {throw 'Se requiere versionado habilitado.'}
+$extra=@()
+if(Test-Path -LiteralPath (Join-Path $source 'recognition-profile.json')){
+    $profile=Get-Content -LiteralPath (Join-Path $source 'recognition-profile.json') -Raw|ConvertFrom-Json
+    if($profile.sourcePdfSha256 -cne $manifest.assetHashes.'form.pdf'){throw 'PerfilOCR distinto del PDF extraído.'}
+    $extra=@('recognition-profile.json')
+}
 $published=@()
-foreach ($asset in @('schema.json') + $assets) {
+foreach ($asset in @('schema.json') + $assets + $extra) {
     $file=Join-Path $source $asset
     $key=$prefix+$asset
     $sha=(Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash.ToLowerInvariant()
@@ -43,6 +50,7 @@ foreach ($asset in @('schema.json') + $assets) {
     if (!$version -or $version -eq 'null') {throw 'El recurso no tiene versionId.'}
     $published+=@{key=$key;versionId=$version;sha256=$sha}
 }
-$output=Join-Path $root '.local/verification/template-versions.json'
+$output=if($OutputPath){[IO.Path]::GetFullPath($OutputPath)}else{Join-Path $root '.local/verification/template-versions.json'}
+[IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($output))|Out-Null
 [IO.File]::WriteAllText($output,($published|ConvertTo-Json),[Text.UTF8Encoding]::new($false))
 Write-Output ('Recursos privados verificados/publicados: '+$published.Count)

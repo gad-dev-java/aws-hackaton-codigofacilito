@@ -15,7 +15,7 @@ public class SessionController {
     private final SessionLifecycleService lifecycle;
     public SessionController(SessionService sessions,SessionLifecycleService lifecycle) { this.sessions=sessions;this.lifecycle=lifecycle; }
     @PostMapping public ResponseEntity<SessionSnapshotResponse.Created> create(@Valid @RequestBody SessionRequests.Create request) {
-        var created=sessions.create();
+        var created=sessions.create(request.inputMode());
         return ResponseEntity.created(URI.create("/api/v1/sessions/"+created.session().sessionId())).body(created);
     }
     @GetMapping("/{id}") public SessionSnapshotResponse get(@PathVariable UUID id) { return sessions.get(id); }

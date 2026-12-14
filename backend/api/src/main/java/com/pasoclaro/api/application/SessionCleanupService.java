@@ -1,11 +1,11 @@
 package com.pasoclaro.api.application;
 
-import com.pasoclaro.api.config.DemoProperties;
-import com.pasoclaro.api.persistence.DynamoSessionRepository;
+import com.pasoclaro.api.persistence.*;
 import com.pasoclaro.api.storage.PrivateObjectStore;
 import java.time.*;
-import java.util.UUID;
+import java.util.*;
 import org.springframework.stereotype.Service;
+import static com.pasoclaro.api.persistence.DynamoValues.value;
 
 @Service
 public class SessionCleanupService {
@@ -13,29 +13,39 @@ public class SessionCleanupService {
     private final DynamoSessionRepository repository;
     private final PrivateObjectStore objects;
     private final Clock clock;
-    private final DemoProperties config;
-    public SessionCleanupService(DynamoSessionRepository repository,PrivateObjectStore objects,Clock clock,DemoProperties config) {
-        this.repository=repository;this.objects=objects;this.clock=clock;this.config=config;
+    public SessionCleanupService(DynamoSessionRepository repository,PrivateObjectStore objects,Clock clock) {
+        this.repository=repository;this.objects=objects;this.clock=clock;
     }
     public void clean(UUID id) {
+        Map<String,software.amazon.awssdk.services.dynamodb.model.AttributeValue> marker=null;
         try {
-            var marker=repository.raw(id);
-            if(marker.isEmpty() || !"REVOKED".equals(marker.get("accessState").s()))return;
-            var deadline=clock.instant().plusSeconds(3);
-            boolean rows=false,files=false;
-            try {rows=repository.deleteIntents(id,deadline);}catch(RuntimeException error) {
-                LOG.warn("cleanupPhase=intents exceptionType={}",error.getClass().getSimpleName());
+            marker=repository.raw(id);
+            if(marker.isEmpty() || !"REVOKED".equals(marker.get("accessState").s())
+                    || !marker.containsKey("cleanupNotBefore"))return;
+            var budget=new CleanupBudget(clock,Duration.ofSeconds(3));
+            boolean complete=repository.deleteDependents(id,budget);
+            for(String area:List.of("uploads","analyses","exports")){
+                complete=objects.deleteVersions(area+"/"+id+"/",budget) && complete;
             }
-            try {files=objects.deleteVersions("exports/"+id+"/",deadline);}catch(RuntimeException error) {
-                LOG.warn("cleanupPhase=objects exceptionType={}",error.getClass().getSimpleName());
+            complete=complete && !clock.instant().isBefore(Instant.parse(marker.get("cleanupNotBefore").s()));
+            if(complete){
+                complete=repository.dependents(id,budget).isEmpty();
+                for(String area:List.of("uploads","analyses","exports"))
+                    complete=objects.versionsEmpty(area+"/"+id+"/",budget) && complete;
             }
-            // An upload already in flight can finish after the first listing. Keep that state conservative.
-            boolean possibleLateUpload="PARTIAL".equals(marker.get("cleanupState").s())
-                    && clock.instant().isBefore(Instant.parse(marker.get("revokedAt").s()).plusSeconds(config.http().idempotencyLeaseSeconds()));
-            repository.cleanupState(id,rows && files && !possibleLateUpload?"COMPLETE":"PARTIAL");
+            changeState(id,marker,complete?"COMPLETE":"PARTIAL",budget);
         } catch(RuntimeException error) {
-            LOG.warn("cleanupPhase=marker exceptionType={}",error.getClass().getSimpleName());
-            // Revocation is already committed. A later DELETE and lifecycle/TTL can resume physical cleanup.
+            LOG.warn("cleanupPhase=session exceptionType={}",error.getClass().getSimpleName());
+            // A failed pass must also downgrade an earlier COMPLETE; dates and TTL stay immutable.
+            if(marker!=null && !marker.isEmpty() && marker.containsKey("stateVersion"))try{
+                changeState(id,marker,"PARTIAL",new CleanupBudget(clock,Duration.ofMillis(500)));
+            }catch(RuntimeException ignored){/* Never undo committed revocation. */}
         }
+    }
+    private void changeState(UUID id,Map<String,software.amazon.awssdk.services.dynamodb.model.AttributeValue> marker,
+            String state,CleanupBudget budget){
+        var next=new LinkedHashMap<>(marker);next.put("cleanupState",value(state));
+        next.put("stateVersion",value(Long.parseLong(marker.get("stateVersion").n())+1));
+        repository.replaceWithMarker(id,marker,next,budget);
     }
 }

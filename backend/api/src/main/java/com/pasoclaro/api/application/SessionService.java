@@ -26,16 +26,21 @@ public class SessionService {
     private final PrivateObjectStore objects;
     private final Clock clock;
     private final ServiceIds ids;
+    private final GuideResolver guides;
+    private final DocumentStatusProjector documentStatus;
     public SessionService(DynamoSessionRepository repository,DemoControlRepository control,SessionTokenService tokens,
             TemplateRepository templates,SessionResponseMapper mapper,ProgressCalculator progress,
-            DemoProperties config,RuntimeSettings settings,PrivateObjectStore objects,Clock clock,ServiceIds ids) {
+            DemoProperties config,RuntimeSettings settings,PrivateObjectStore objects,Clock clock,ServiceIds ids,GuideResolver guides,DocumentStatusProjector documentStatus) {
         this.repository=repository;this.control=control;this.tokens=tokens;this.templates=templates;
-        this.mapper=mapper;this.progress=progress;this.config=config;this.settings=settings;this.objects=objects;this.clock=clock;this.ids=ids;
+        this.mapper=mapper;this.progress=progress;this.config=config;this.settings=settings;this.objects=objects;this.clock=clock;this.ids=ids;this.guides=guides;this.documentStatus=documentStatus;
     }
     public void requireMutations() {
         if(!control.current().enabled()) throw ApiException.unavailable("DEMO_UNAVAILABLE");
     }
-    public SessionSnapshotResponse.Created create() {
+    public SessionSnapshotResponse.Created create(){return create("EXAMPLE");}
+    public SessionSnapshotResponse.Created create(String mode) {
+        if(!Set.of("EXAMPLE","UPLOAD").contains(mode))throw ApiException.of(422,"VALIDATION_ERROR","Elige el ejemplo o la captura.");
+
         requireMutations();
         var issued=tokens.issue();
         var now=clock.instant();
@@ -43,16 +48,17 @@ public class SessionService {
         FormField.IDS.forEach(id -> answers.put(id,null));
         var session=Session.builder().sessionId(ids.next()).tokenHash(issued.hash())
                 .createdAt(now).updatedAt(now).expiresAt(now.plusSeconds(config.storage().sessionLifetimeSeconds()).getEpochSecond())
-                .accessState("ACTIVE").templateId("taller-demo").templateVersion("v1").inputMode("EXAMPLE")
-                .guide(guideReference()).revision(0).answers(answers).currentStep("FORM").currentFieldId("nombreCompleto")
-                .usage(new Session.Usage(0,0)).build();
+                .accessState("ACTIVE").templateId("taller-demo").templateVersion("v1").inputMode(mode)
+                .guide("EXAMPLE".equals(mode)?guideReference():new PreparedGuide.Reference("WAITING",null,null,null,null,null)).revision(0).stateVersion(0L).answers(answers).currentStep("FORM").currentFieldId("nombreCompleto")
+                .usage(new Session.Usage(0,0,0)).build();
+        session=withProgress(session);
         try { repository.transact(List.of(control.reserveSession(),repository.create(session))); }
         catch(TransactionCanceledException e) {
             requireMutations();throw ApiException.quota("DEMO");
         }
         return new SessionSnapshotResponse.Created(snapshot(session),issued.token(),"Bearer");
     }
-    private PreparedGuide.Reference guideReference() {
+    PreparedGuide.Reference guideReference() {
         String key=templates.assetPrefix()+"guide.json";
         var object=objects.latest(key).orElseGet(() -> {
             if(settings.dynamodbEndpoint()==null || settings.dynamodbEndpoint().isBlank())
@@ -65,7 +71,13 @@ public class SessionService {
     }
     public SessionSnapshotResponse get(UUID id) { return snapshot(repository.active(id)); }
     public SessionSnapshotResponse snapshot(Session session) {
-        return mapper.snapshot(session,templates.template(),templates.guide(),progress.calculate(session,templates.template()));
+        session=documentStatus.project(session);
+        var guide=guides.resolve(session);
+        return mapper.snapshot(session,templates.template(),guide,progress.calculate(session,templates.template()));
+    }
+    public void requireReady(Session session){
+        if(!session.guideReady())throw ApiException.of(409,"GUIDE_NOT_READY","Espera a que preparemos la guía o usa el ejemplo.");
+        guides.resolve(session);
     }
     public Session withProgress(Session session) {
         var p=progress.calculate(session,templates.template());

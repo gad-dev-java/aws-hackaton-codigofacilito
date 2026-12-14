@@ -13,6 +13,10 @@ public class GenerateDemoPdf {
     public static void main(String[] args) throws Exception {
         Path base = Path.of("templates/taller-demo/v1");
         Map<String,Object> schema = JsonMapper.builder().build().readValue(base.resolve("schema.json").toFile(), Map.class);
+        generate(base,schema,base.resolve("form.pdf"));
+    }
+    @SuppressWarnings("unchecked")
+    public static void generate(Path base,Map<String,Object> schema,Path destination) throws Exception {
         try (var pdf = new PDDocument()) {
             var page = new PDPage(PDRectangle.A4); pdf.addPage(page);
             var font = PDType0Font.load(pdf, base.resolve("fonts/NotoSans-Regular.ttf").toFile());
@@ -59,7 +63,7 @@ public class GenerateDemoPdf {
             pdf.getDocumentInformation().setAuthor("PasoClaro");
             pdf.getDocumentInformation().setCustomMetadataValue("PasoClaroTemplateId",(String)schema.get("templateId"));
             pdf.getDocumentInformation().setCustomMetadataValue("PasoClaroTemplateVersion",(String)schema.get("templateVersion"));
-            pdf.save(base.resolve("form.pdf").toFile());
+            pdf.save(destination.toFile());
         }
     }
     static void text(PDPageContentStream c,PDType0Font font,float size,float x,float y,String value) throws Exception {

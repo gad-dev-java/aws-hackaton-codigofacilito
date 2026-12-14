@@ -85,3 +85,10 @@ siguiendo el mismo flujo documental de PR/release, sin mover etiquetas anteriore
 El PR #20 de evidencia quedó integrado en develop. La publicación documental
 utiliza release/0.1.7 y la etiqueta v0.1.7; AWS conserva v0.1.6 y su SHA,
 sin un nuevo despliegue por este cierre documental.
+
+## Inicio de002 — 2026-12-13
+
+Se verificó feature/002-captura-explicaciones creada desde develop y origin con el
+remoto oficial. Spec Kit selecciona specs/002-captura-explicaciones. Se conserva la
+base001 publicada, su historia, sesiones y contadores. La implementación002 comienza
+con documentación revisada; no se ha integrado ni publicado esta funcionalidad.

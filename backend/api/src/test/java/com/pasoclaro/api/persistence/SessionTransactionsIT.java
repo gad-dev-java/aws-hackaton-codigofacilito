@@ -99,7 +99,7 @@ class SessionTransactionsIT {
                         "exports/"+id+"/"+exportId+".pdf")).build();
         var pending=new IdempotentIntent(key,hash,"PENDING","interrupted",Instant.now().minusSeconds(1).getEpochSecond(),
                 0,null,true,before.expiresAt());
-        repository.transact(List.of(repository.compareAndSet(before,reserved),
+        repository.transact(List.of(repository.compareAndSet(before,repository.advance(before,reserved)),
                 repository.putIntent(id,pending,"attribute_not_exists(PK)",Map.of(),Map.of())));
         assertThat(exports.export(id,request,key.toString()).status()).isEqualTo(200);
         assertThat(repository.active(id).usage().exportGenerations()).isEqualTo(1);

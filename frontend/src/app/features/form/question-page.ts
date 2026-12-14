@@ -1,6 +1,6 @@
 import { Component, computed, DestroyRef, HostListener, inject, signal } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FieldId, FIELD_IDS } from '../../core/api/api.models';
 import { SessionFacade } from '../../core/session/session-facade';
@@ -9,7 +9,7 @@ import { AnnouncementService } from '../../core/accessibility/announcement.servi
 import { OperationStatus } from '../../shared/operation-status';
 import { graphemeCount, normalizeValue, validate } from '../../shared/form/form-validator';
 
-@Component({selector:'app-question-page',imports:[ReactiveFormsModule,OperationStatus],templateUrl:'./question-page.html'})
+@Component({selector:'app-question-page',imports:[ReactiveFormsModule,OperationStatus,RouterLink],templateUrl:'./question-page.html'})
 export class QuestionPage {
   readonly session=inject(SessionFacade);
   private readonly route=inject(ActivatedRoute);
@@ -19,7 +19,7 @@ export class QuestionPage {
   private readonly destroy=inject(DestroyRef);
   readonly id=signal<FieldId>('nombreCompleto');
   readonly field=computed(()=>this.session.snapshot()!.form.fields.find(f=>f.id===this.id())!);
-  readonly explanation=computed(()=>this.session.snapshot()!.guide.items.find(f=>f.fieldId===this.id())!);
+  readonly explanation=computed(()=>this.session.guideReady()?this.session.snapshot()!.guide.items.find(f=>f.fieldId===this.id())??null:null);
   readonly control=new FormControl<string|null>(null);
   readonly validationMessage=signal('');
   readonly leaveTarget=signal<string|null>(null);
@@ -59,7 +59,7 @@ export class QuestionPage {
     }
   }
   async save(omit=false):Promise<void> {
-    if(this.session.pending() || this.session.busy())return;
+    if(this.session.pending() || this.session.busy() || !this.session.guideReady())return;
     if(omit) {this.control.setValue(null,{emitEvent:false});this.session.setDraft(this.id(),null);}
     const result=validate(this.field(),this.control.value);
     if(!result.valid) {

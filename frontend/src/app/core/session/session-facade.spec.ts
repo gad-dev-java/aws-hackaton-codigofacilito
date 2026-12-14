@@ -8,9 +8,9 @@ import { CredentialsStore } from './credentials-store';
 import { API_BASE_URL } from '../api/runtime-config';
 import { SessionSnapshot } from '../api/api.models';
 
-beforeEach(() => TestBed.configureTestingModule({providers:[
+beforeEach(() => {localStorage.clear();TestBed.configureTestingModule({providers:[
   provideHttpClient(),provideHttpClientTesting(),{provide:API_BASE_URL,useValue:'http://localhost:8080/api/v1'},
-]}));
+]});});
 it('keeps drafts in memory and one exact intent while a write is uncertain', async () => {
   const facade = TestBed.inject(SessionFacade);
   const http = TestBed.inject(HttpTestingController);
